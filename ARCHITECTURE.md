@@ -15,7 +15,7 @@ A map of the repository, for finding your way. How a run moves through the code 
             @vaultore/core
             ┌──────┴──────┐
             ▼             ▼
-  @vaultore/obsidian   @vaultore/cli
+  @vaultore/obsidian   @cronai/vaultore
   (Obsidian plugin)    (vaultore command and agent)
 ```
 

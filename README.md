@@ -287,8 +287,8 @@ are used for the provider request only, not passed to containers.
 
 ## Command-Line Interface
 
-`@vaultore/cli` runs the same workflows without Obsidian, on any folder of Markdown. It is not
-on npm yet ([#112](https://github.com/cronai-labs/vaultore/issues/112)); build it from a checkout:
+The command-line runner, `@cronai/vaultore`, runs the same workflows without Obsidian, on any
+folder of Markdown. It is not on npm yet ([#112](https://github.com/cronai-labs/vaultore/issues/112)); build it from a checkout:
 
 ```bash
 git clone https://github.com/cronai-labs/vaultore.git

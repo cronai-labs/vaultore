@@ -10,7 +10,7 @@ tools.
 
 ### `vaultore` CLI (implemented; not published to npm yet)
 
-`@vaultore/cli` provides a standalone binary with a plain-filesystem
+`@cronai/vaultore` provides a standalone binary with a plain-filesystem
 `PlatformAdapter` — any directory of markdown is a vault.
 
 It is not on npm yet; build it from a checkout as the
@@ -57,10 +57,11 @@ alive, as the user you approved with.
 
 ### Embedding as a library
 
-`@vaultore/cli` exports `NodeAdapter`, `discoverWorkflows`, and
-`buildScheduleManifest`; `@vaultore/core` exports the parser, executor and
-scheduler. Other tools can embed headless execution without shelling out.
-Neither package is published to npm yet.
+Inside this repository, `packages/cli` exports `NodeAdapter`,
+`discoverWorkflows` and `buildScheduleManifest`, and `@vaultore/core` the
+parser, executor and scheduler. Neither surface is published: the npm package
+`@cronai/vaultore` is the `vaultore` command alone, with core bundled in
+(#346). Other tools run it as a command, or build from source to embed it.
 
 ## CronAI Schedule Handover
 

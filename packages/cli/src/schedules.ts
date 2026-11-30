@@ -1,5 +1,5 @@
 /**
- * @vaultore/cli - `vaultore schedules list | approve | revoke`
+ * @cronai/vaultore - `vaultore schedules list | approve | revoke`
  *
  * The commands that say which scheduled notes run on this computer, and in
  * which runner: `vaultore agent` or Obsidian (#301). Kept

@@ -29,7 +29,7 @@ Advisories reported by `bun audit` on 2026-10-22:
 | Advisory | Vulnerable copy and path | Why it stays |
 |---|---|---|
 | `moment` path traversal via a crafted locale name (moderate, GHSA-4p3w-j4w9-5jqw, `>=2.29.2 <2.31.0`) | `moment@2.29.4` via `eslint-plugin-obsidianmd` → `obsidian@1.12.3` | Lint-time only. The plugin's own `obsidian` dependency pins it; the root `obsidian@1.14.4` already resolves `moment@2.31.0`. `obsidian` is external in `packages/obsidian/esbuild.config.mjs`, and no source file imports `moment`. |
-| `esbuild` arbitrary file read through the dev server on Windows (low, GHSA-g7r4-m6w7-qqqr, `>=0.27.3 <0.28.1`) | `esbuild@0.27.7` via `tsup` | Build-time only, for `@vaultore/cli`. The dev server is not used, and the plugin's own `esbuild` is `0.28.2`. |
+| `esbuild` arbitrary file read through the dev server on Windows (low, GHSA-g7r4-m6w7-qqqr, `>=0.27.3 <0.28.1`) | `esbuild@0.27.7` via `tsup` | Build-time only, for the CLI (`@cronai/vaultore`). The dev server is not used, and the plugin's own `esbuild` is `0.28.2`. |
 
 ### State on 2026-11-22: no advisory
 

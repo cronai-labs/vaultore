@@ -1,5 +1,5 @@
 /**
- * @vaultore/cli - how long a command waits for a shared file another process
+ * @cronai/vaultore - how long a command waits for a shared file another process
  * is changing: a moment, then it is refused naming that process. Node's own
  * timer: the CLI has no window.
  */

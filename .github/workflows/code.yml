@@ -154,3 +154,10 @@ jobs:
         env:
           VAULTORE_IT_ENGINE: docker
         run: bun run --cwd packages/core test:integration
+
+      # The CLI as npm would publish it: packed, installed from the tarball
+      # outside the repository, and run (#346).
+      - name: CLI package, installed and run
+        env:
+          VAULTORE_IT_ENGINE: docker
+        run: bun run cli:pack-check

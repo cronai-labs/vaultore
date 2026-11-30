@@ -22,7 +22,7 @@ See the [Plugin Development Quickstart](docs/quickstart-plugin-dev.md) for loadi
 |------|---------|
 | `packages/core` | `@vaultore/core` — editor-agnostic engine (parser, executor, runtime, scheduler, providers) |
 | `packages/obsidian` | The Obsidian plugin, a thin wrapper over core |
-| `packages/cli` | `@vaultore/cli` — the `vaultore` command and its `NodeAdapter` |
+| `packages/cli` | `@cronai/vaultore` — the `vaultore` command and its `NodeAdapter`; published to npm as one bundled file, core included |
 | `fixtures/canonical` | Canonical workflow notes that double as acceptance tests |
 | `specs/` | Format and behavior specifications |
 | `docs/` | Guides, the roadmap |

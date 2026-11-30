@@ -10,7 +10,7 @@ The plugin and the CLI each implement `PlatformAdapter` and call the same execut
             @vaultore/core
             ┌──────┴──────┐
             ▼             ▼
-  @vaultore/obsidian   @vaultore/cli
+  @vaultore/obsidian   @cronai/vaultore
   (Obsidian plugin)    (vaultore command, NodeAdapter)
 ```
 
