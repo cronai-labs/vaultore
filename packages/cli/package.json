@@ -1,6 +1,6 @@
 {
 	"name": "@cronai/vaultore",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"description": "Run Ore workflows (Markdown notes with code and AI cells) from the command line, in containers: the headless runner of VaultOre",
 	"license": "MIT",
 	"repository": {
