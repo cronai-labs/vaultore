@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { bundledPackages, noticeOf, renderNotices } from "./third-party-notices.mjs";
+import { NOTICES_MARKER, bundledPackages, noticeOf, renderNotices, renderNoticesComment } from "./third-party-notices.mjs";
 
 function fakePackage(root, name, pkg, licence) {
 	const dir = join(root, "node_modules", name);
@@ -65,4 +65,17 @@ test("refuses a package whose package.json names no licence", (t) => {
 	const dir = fakePackage(root, "unlicensed", {}, "text");
 
 	assert.throws(() => noticeOf("unlicensed", dir), /unlicensed: package\.json names no licence/);
+});
+
+// The plugin's main.js ships alone, so its notices are a comment at its end (#347).
+test("the notices as a comment cannot end it early, and carry the marker the packaging step looks for", () => {
+	const notice = { name: "odd", version: "1.0.0", license: "MIT", text: "Copyright /* someone */ 2026" };
+
+	const comment = renderNoticesComment([notice]);
+
+	assert.ok(comment.startsWith(`\n/*! ${NOTICES_MARKER}\n`));
+	assert.ok(comment.endsWith("*/\n"));
+	assert.equal(comment.indexOf("*/"), comment.length - 3);
+	assert.match(comment, /Copyright \/\* someone \* \/ 2026/);
+	new Function(comment);
 });
