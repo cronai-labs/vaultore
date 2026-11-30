@@ -173,6 +173,13 @@ creates a draft release with `main.js`, `manifest.json` and `styles.css`, attest
 build provenance, checks the uploaded files against the build and publishes it. The
 release notes are the version's `CHANGELOG.md` section.
 
+Then its `npm` job publishes the CLI, `@cronai/vaultore`, from the tarball the build packed,
+with a provenance statement, installs it back from the registry and runs it (#349). An npm
+version cannot be replaced either: a re-run publishes only a version that is not there, and
+passes when it is there with the same tarball. A failed `npm` job leaves the GitHub release
+as it is; re-run that job alone. Until trusted publishing is set up for the package, it needs
+the repository secret `NPM_TOKEN`, a granular npm token that may publish `@cronai/vaultore`.
+
 Releases are immutable once published: neither the assets nor the tag can change. A
 re-run never replaces an asset. It succeeds only if the published files are identical to
 the build; anything else needs a new version.
