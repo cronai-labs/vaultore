@@ -84,6 +84,43 @@ export function parseArgs(argv: string[]): ParsedArgs {
 	return { positional, flags };
 }
 
+/**
+ * The flags each command takes, keyed by the command as typed ("run",
+ * "schedules approve"). parseArgs accepts any known flag; a flag the command
+ * does not take is refused by flagNotFor rather than ignored (#324). Some
+ * commands list a flag only to answer it with their own error: agent --yes,
+ * and --cell and --yes on a catch-up.
+ */
+export const COMMAND_FLAGS: Readonly<Record<string, readonly string[]>> = {
+	run: ["vault", "config-dir", "cell", "skip-deps", "yes", "quiet"],
+	list: ["vault", "config-dir"],
+	agent: ["vault", "config-dir", "rescan", "keep-days", "quiet", "yes"],
+	"schedules list": ["vault", "config-dir"],
+	"schedules approve": ["vault", "config-dir", "owner", "allow", "deny"],
+	"schedules revoke": ["vault"],
+	"schedules export": ["vault", "config-dir", "out"],
+	"schedules log": ["vault"],
+	"schedules catch-up": ["vault", "config-dir", "quiet", "cell", "yes"],
+	"schedules dismiss": ["vault"],
+	"schedules late-after": [],
+	"permissions forget": ["vault"],
+	"permissions share": [],
+};
+
+/** Flags every command takes. */
+const GLOBAL_FLAGS = new Set(["help", "version"]);
+
+/**
+ * The error for the first flag `command` does not take, or undefined when it
+ * takes them all. An unknown command is left to the dispatch, which names it.
+ */
+export function flagNotFor(command: string, flags: Record<string, string | boolean>): string | undefined {
+	const taken = COMMAND_FLAGS[command];
+	if (taken === undefined) return undefined;
+	const other = Object.keys(flags).find((name) => !GLOBAL_FLAGS.has(name) && !taken.includes(name));
+	return other === undefined ? undefined : `--${other} is not an option of 'vaultore ${command}'`;
+}
+
 export const DEFAULT_RESCAN_SECONDS = 300;
 
 /**

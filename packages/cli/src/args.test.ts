@@ -1,8 +1,10 @@
 import { resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+	COMMAND_FLAGS,
 	DEFAULT_RESCAN_SECONDS,
 	configDirFrom,
+	flagNotFor,
 	hasExplicitVault,
 	keepDaysFrom,
 	parseArgs,
@@ -190,3 +192,51 @@ describe("slotFrom", () => {
 	});
 });
 
+
+describe("flagNotFor (#324)", () => {
+	const VALUE_FLAG_NAMES = ["vault", "config-dir", "owner", "allow", "deny", "cell", "rescan", "out", "keep-days"];
+	const flagsOf = (argv: string[]) => parseArgs(argv).flags;
+
+	it("passes every flag a command takes", () => {
+		for (const [command, taken] of Object.entries(COMMAND_FLAGS)) {
+			const argv = taken.flatMap((name) => (VALUE_FLAG_NAMES.includes(name) ? [`--${name}`, "x"] : [`--${name}`]));
+			expect(flagNotFor(command, flagsOf(argv)), command).toBeUndefined();
+		}
+	});
+
+	it("refuses a flag of another command, naming it and the command", () => {
+		expect(flagNotFor("run", flagsOf(["--allow", "network"]))).toBe("--allow is not an option of 'vaultore run'");
+		expect(flagNotFor("list", flagsOf(["--quiet"]))).toBe("--quiet is not an option of 'vaultore list'");
+		expect(flagNotFor("schedules revoke", flagsOf(["--owner", "agent"]))).toBe(
+			"--owner is not an option of 'vaultore schedules revoke'"
+		);
+		expect(flagNotFor("permissions share", flagsOf(["--vault", "v"]))).toBe(
+			"--vault is not an option of 'vaultore permissions share'"
+		);
+	});
+
+	it("refuses, per command, every known flag it does not take", () => {
+		const all = [...VALUE_FLAG_NAMES, "skip-deps", "yes", "quiet"];
+		for (const [command, taken] of Object.entries(COMMAND_FLAGS)) {
+			for (const name of all.filter((n) => !taken.includes(n))) {
+				expect(flagNotFor(command, { [name]: true }), `${command} --${name}`).toBe(
+					`--${name} is not an option of 'vaultore ${command}'`
+				);
+			}
+		}
+	});
+
+	it("leaves --help and --version to every command", () => {
+		expect(flagNotFor("run", flagsOf(["--help"]))).toBeUndefined();
+		expect(flagNotFor("schedules log", flagsOf(["--version"]))).toBeUndefined();
+	});
+
+	it("keeps the flags a command answers with its own message", () => {
+		expect(flagNotFor("agent", flagsOf(["--yes"]))).toBeUndefined();
+		expect(flagNotFor("schedules catch-up", flagsOf(["--yes", "--cell", "a"]))).toBeUndefined();
+	});
+
+	it("knows no flags for an unknown command, leaving its error to the dispatch", () => {
+		expect(flagNotFor("bogus", flagsOf(["--quiet"]))).toBeUndefined();
+	});
+});
