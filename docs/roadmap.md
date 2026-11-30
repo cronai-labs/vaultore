@@ -95,10 +95,11 @@ What would help most now, in order; an item moves when its issue moves. VaultOre
 few people can reach it yet, so reaching people comes first, then trust in what it keeps, then
 more computers, then more power in a workflow.
 
-1. **Reaching people:** the CLI in Homebrew ([#112](https://github.com/cronai-labs/vaultore/issues/112);
-   on npm since 0.5.2), a one-command install into a vault and a demo vault
+1. **Reaching people:** a one-command install into a vault and a demo vault
    ([#47](https://github.com/cronai-labs/vaultore/issues/47)), and the listing's screenshots
-   ([#157](https://github.com/cronai-labs/vaultore/issues/157)).
+   ([#157](https://github.com/cronai-labs/vaultore/issues/157)). The CLI is on npm since 0.5.2;
+   Homebrew waits until people ask for it
+   ([#365](https://github.com/cronai-labs/vaultore/issues/365)).
 2. **Seeing and changing what VaultOre keeps:** showing and removing its state
    ([#275](https://github.com/cronai-labs/vaultore/issues/275)), `doctor` and `status`
    ([#282](https://github.com/cronai-labs/vaultore/issues/282)).
