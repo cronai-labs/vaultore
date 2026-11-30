@@ -237,6 +237,47 @@ describe("OutputSerializer.updateWorkflowOutput", () => {
     expect(both.match(/\[!ore-output\]/g)).toHaveLength(2);
   });
 
+  // A line right after a callout continues it in Markdown, so the text that
+  // followed the cell was drawn inside the output (#212).
+  it("leaves a blank line between the output and the text after the cell", () => {
+    const note = `${fence("id=fetch")}\nEnd.\n`;
+
+    expect(serializer.updateWorkflowOutput(note, output("fetch"))).toBe(
+      `${fence("id=fetch")}\n\n${callout("fetch")}\n\nEnd.\n`
+    );
+  });
+
+  it("keeps the text after the cell outside the output on every write, without growing blank lines", () => {
+    const note = `${fence("id=fetch")}\n\nEnd.\n`;
+    const once = serializer.updateWorkflowOutput(note, output("fetch"));
+    const thrice = [1, 2].reduce((text) => serializer.updateWorkflowOutput(text, output("fetch")), once);
+
+    expect(once).toBe(`${fence("id=fetch")}\n\n${callout("fetch")}\n\nEnd.\n`);
+    expect(thrice).toBe(once);
+  });
+
+  it("moves text that an earlier version joined to the output back out of it", () => {
+    const joined = `${fence("id=fetch")}\n\n${callout("fetch")}\nEnd.\n`;
+
+    expect(serializer.updateWorkflowOutput(joined, output("fetch"))).toBe(
+      `${fence("id=fetch")}\n\n${callout("fetch")}\n\nEnd.\n`
+    );
+  });
+
+  it("keeps a blank line before the next cell", () => {
+    const note = `${fence("id=fetch")}\n\n${fence("id=next")}\n`;
+    const once = serializer.updateWorkflowOutput(note, output("fetch"));
+
+    expect(once).toBe(`${fence("id=fetch")}\n\n${callout("fetch")}\n\n${fence("id=next")}\n`);
+    expect(serializer.updateWorkflowOutput(once, output("fetch"))).toBe(once);
+  });
+
+  it("ends the note with the output and one newline when the cell is last", () => {
+    const note = `${fence("id=fetch")}\n\n\n`;
+
+    expect(serializer.updateWorkflowOutput(note, output("fetch"))).toBe(`${fence("id=fetch")}\n\n${callout("fetch")}\n`);
+  });
+
   it("appends the output when the note has no such cell", () => {
     const note = `${fence("id=fetch-summary")}\n`;
 
