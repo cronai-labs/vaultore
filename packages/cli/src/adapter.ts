@@ -1,5 +1,5 @@
 /**
- * @vaultore/cli - Node platform adapter
+ * @cronai/vaultore - Node platform adapter
  *
  * Implements the editor-agnostic PlatformAdapter against the plain file
  * system so workflows run headless: CI jobs, cron daemons, CronAI

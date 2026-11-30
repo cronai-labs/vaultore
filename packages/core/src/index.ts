@@ -4,7 +4,7 @@
  * The core engine for VaultOre - a Markdown-native AI workflow engine.
  *
  * This package is editor-agnostic. Its adapters in this repository are the
- * Obsidian plugin (@vaultore/obsidian) and the CLI (@vaultore/cli).
+ * Obsidian plugin (@vaultore/obsidian) and the CLI (@cronai/vaultore).
  *
  * @packageDocumentation
  */

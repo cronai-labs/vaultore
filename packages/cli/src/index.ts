@@ -1,5 +1,6 @@
 /**
- * @vaultore/cli - library surface
+ * @cronai/vaultore - library surface, inside this repository only: the
+ * published package is the `vaultore` command alone (#346).
  *
  * Exposes the Node platform adapter and vault scanning helpers so other
  * tooling (CronAI runners, CI scripts, Quarto engine extensions) can embed

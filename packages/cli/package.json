@@ -1,15 +1,36 @@
 {
-	"name": "@vaultore/cli",
+	"name": "@cronai/vaultore",
 	"version": "0.5.0",
-	"description": "Standalone CLI and headless agent for VaultOre workflows",
-	"main": "./dist/index.js",
-	"types": "./dist/index.d.ts",
+	"description": "Run Ore workflows (Markdown notes with code and AI cells) from the command line, in containers: the headless runner of VaultOre",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cronai-labs/vaultore.git",
+		"directory": "packages/cli"
+	},
+	"homepage": "https://github.com/cronai-labs/vaultore#command-line-interface",
+	"bugs": "https://github.com/cronai-labs/vaultore/issues",
+	"keywords": [
+		"ore",
+		"workflow",
+		"markdown",
+		"obsidian",
+		"cli"
+	],
+	"engines": {
+		"node": ">=20.0.0"
+	},
 	"bin": {
 		"vaultore": "./dist/cli.js"
 	},
 	"files": [
-		"dist"
+		"dist/cli.js",
+		"dist/LICENSE",
+		"dist/THIRD_PARTY_NOTICES.md"
 	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"build": "tsup",
 		"dev": "tsup --watch",
@@ -17,12 +38,10 @@
 		"typecheck": "tsc --noEmit",
 		"lint": "cd ../.. && eslint --config packages/cli/eslint.config.mjs packages/cli"
 	},
-	"dependencies": {
-		"@vaultore/core": "workspace:*"
-	},
 	"devDependencies": {
 		"@eslint/js": "^9.39.4",
 		"@types/node": "^26.6.6",
+		"@vaultore/core": "workspace:*",
 		"eslint": "^9.39.4",
 		"eslint-plugin-obsidianmd": "^0.6.0",
 		"globals": "^17.14.0",

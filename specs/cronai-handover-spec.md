@@ -19,7 +19,7 @@ derived artifact — regenerate it any time, diff it, commit it.
 ## The Schedule Manifest
 
 Produced by `vaultore schedules export` (also available programmatically
-via `buildScheduleManifest()` from `@vaultore/cli`).
+via `buildScheduleManifest()` in `packages/cli`, which is not published as a library).
 
 ```json
 {

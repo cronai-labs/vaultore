@@ -26,7 +26,7 @@ module.exports = {
       [
         "core",       // @vaultore/core changes
         "obsidian",   // Obsidian plugin changes
-        "cli",        // @vaultore/cli changes
+        "cli",        // @cronai/vaultore (packages/cli) changes
         "parser",     // Workflow parser
         "executor",   // Cell execution engine
         "runtime",    // Container runtime

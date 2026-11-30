@@ -1,5 +1,5 @@
 /**
- * @vaultore/cli - Workflow discovery and schedule manifest export
+ * @cronai/vaultore - Workflow discovery and schedule manifest export
  *
  * The schedule manifest is the handover contract between local execution
  * (Obsidian plugin or `vaultore agent`) and CronAI infrastructure — see

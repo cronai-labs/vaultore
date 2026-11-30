@@ -1,5 +1,5 @@
 /**
- * @vaultore/cli - agent helpers
+ * @cronai/vaultore - agent helpers
  *
  * Kept out of cli.ts so they can be unit tested — cli.ts runs main() on
  * import.

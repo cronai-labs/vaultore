@@ -1,5 +1,5 @@
 /**
- * @vaultore/cli - `vaultore` command
+ * @cronai/vaultore - `vaultore` command
  *
  * Standalone, Obsidian-free entry points for VaultOre workflows:
  *
