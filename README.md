@@ -288,7 +288,19 @@ are used for the provider request only, not passed to containers.
 ## Command-Line Interface
 
 The command-line runner, `@cronai/vaultore`, runs the same workflows without Obsidian, on any
-folder of Markdown. It is not on npm yet ([#112](https://github.com/cronai-labs/vaultore/issues/112)); build it from a checkout:
+folder of Markdown. It needs Node.js 20 or later and, like the plugin, a container engine:
+
+```bash
+npm install -g @cronai/vaultore
+vaultore --version
+```
+
+Or run it without installing: `npx @cronai/vaultore run <workflow.md>`. Each version on npm is
+published from this repository's release workflow with a provenance statement, which
+`npm audit signatures` checks after an install. A Homebrew formula is planned
+([#112](https://github.com/cronai-labs/vaultore/issues/112)).
+
+From a checkout instead:
 
 ```bash
 git clone https://github.com/cronai-labs/vaultore.git
@@ -301,7 +313,7 @@ vaultore run <workflow.md> [--vault <dir>] [--config-dir <name>] [--cell <id>] [
 vaultore list [--vault <dir>] [--config-dir <name>]
 vaultore agent [--vault <dir>] [--config-dir <name>] [--rescan <seconds>] [--keep-days <n>] [--quiet]
 vaultore schedules list [--vault <dir>] [--config-dir <name>]
-vaultore schedules approve <workflow.md>... [--owner agent|obsidian] [--allow <names>] [--deny <names>] [--vault <dir>]
+vaultore schedules approve <workflow.md>... [--owner agent|obsidian] [--allow <names>] [--deny <names>] [--vault <dir>] [--config-dir <name>]
 vaultore schedules revoke <workflow.md>... [--vault <dir>]
 vaultore schedules export [--vault <dir>] [--config-dir <name>] [--out <file>]
 vaultore schedules log [<workflow.md>] [--vault <dir>]
@@ -309,6 +321,7 @@ vaultore schedules catch-up <workflow.md> [<slot>] [--vault <dir>] [--config-dir
 vaultore schedules dismiss <workflow.md> [<slot>] [--vault <dir>]
 vaultore schedules late-after [<minutes> | default]
 vaultore permissions forget <workflow.md> [<permission>...] [--vault <dir>]
+vaultore permissions share [on | off]
 vaultore --version | --help
 ```
 
@@ -370,7 +383,8 @@ files in `~/.config/vaultore/`. An older runner treats a scheduled occurrence it
 taken, so it never runs one twice, but it may not show it; versioned formats and a warning about
 a newer runner are planned ([#278](https://github.com/cronai-labs/vaultore/issues/278)).
 
-The CLI built from source is updated with `git pull`, `bun install` and `bun run build`.
+The CLI is updated with `npm install -g @cronai/vaultore@latest`; built from source, with
+`git pull`, `bun install` and `bun run build`.
 
 ## Uninstalling
 
@@ -391,7 +405,8 @@ if you want it gone:
 6. **Container images** VaultOre ran, if nothing else uses them: `docker image rm
    oven/bun:1-alpine`, or your engine's equivalent.
 
-The CLI from source is removed with its checkout. A command that lists and removes all of this:
+The CLI is removed with `npm uninstall -g @cronai/vaultore`, or, built from source, with its
+checkout. A command that lists and removes all of this:
 [#275](https://github.com/cronai-labs/vaultore/issues/275).
 
 ## Documentation

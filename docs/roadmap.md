@@ -66,7 +66,8 @@ Everything in this section is in the code on `main`. The specs describe each par
 - `vaultore run`, `list`, `agent` (a headless scheduler that runs only notes approved with
   `schedules approve`; `schedules list` and `revoke` go with it), `schedules log`, `catch-up`,
   `dismiss` and `late-after`, and `schedules export` (the
-  [CronAI handover manifest](../specs/cronai-handover-spec.md)). Built from source; not on npm.
+  [CronAI handover manifest](../specs/cronai-handover-spec.md)). On npm as `@cronai/vaultore`
+  since 0.5.2.
 
 **Release path**
 
@@ -94,8 +95,8 @@ What would help most now, in order; an item moves when its issue moves. VaultOre
 few people can reach it yet, so reaching people comes first, then trust in what it keeps, then
 more computers, then more power in a workflow.
 
-1. **Reaching people:** the CLI on npm ([#112](https://github.com/cronai-labs/vaultore/issues/112)),
-   a one-command install into a vault and a demo vault
+1. **Reaching people:** the CLI in Homebrew ([#112](https://github.com/cronai-labs/vaultore/issues/112);
+   on npm since 0.5.2), a one-command install into a vault and a demo vault
    ([#47](https://github.com/cronai-labs/vaultore/issues/47)), and the listing's screenshots
    ([#157](https://github.com/cronai-labs/vaultore/issues/157)).
 2. **Seeing and changing what VaultOre keeps:** showing and removing its state
@@ -153,7 +154,6 @@ in principle; the order is not fixed. Grouped:
 - Runs as OKF Attested Computations
   ([#105](https://github.com/cronai-labs/vaultore/issues/105)); OKF bundle export
   ([interoperability](interoperability.md)).
-- The CLI on npm ([#112](https://github.com/cronai-labs/vaultore/issues/112)).
 - CronAI cloud execution: the cloud side of the
   [handover spec](../specs/cronai-handover-spec.md).
 
