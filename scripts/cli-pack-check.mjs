@@ -1,7 +1,8 @@
 /**
- * Packs the CLI as npm would publish it, installs the tarball into an empty
- * folder outside the repository, and runs it: `vaultore --version`, then the
- * hello-world fixture in a scratch vault (#346). Run after `bun run build`.
+ * Packs the CLI as npm would publish it, checks that `npm publish --dry-run`
+ * accepts the tarball (#354), installs it into an empty folder outside the
+ * repository, and runs it: `vaultore --version`, then the hello-world fixture
+ * in a scratch vault (#346). Run after `bun run build`.
  *
  *   node scripts/cli-pack-check.mjs            # engine: VAULTORE_IT_ENGINE, default colima
  *
@@ -42,10 +43,16 @@ try {
 	}
 	console.log(`packed ${packed.filename}: ${files.length} files, ${packed.size} bytes`);
 
+	// The release's npm job publishes this tarball by path; a dry run checks
+	// that npm accepts it as a package to publish (#354). It needs no login.
+	const tarball = join(scratch, packed.filename);
+	run("npm", ["publish", tarball, "--dry-run", "--access", "public"], scratch);
+	console.log(`npm publish --dry-run accepts ${packed.filename}`);
+
 	const install = join(scratch, "install");
 	mkdirSync(install);
 	writeFileSync(join(install, "package.json"), '{"private":true}\n');
-	run("npm", ["install", "--no-audit", "--no-fund", join(scratch, packed.filename)], install);
+	run("npm", ["install", "--no-audit", "--no-fund", tarball], install);
 	const bin = join(install, "node_modules/.bin/vaultore");
 
 	const version = run(bin, ["--version"], install).trim();

@@ -279,9 +279,11 @@ jobs:
             || { echo "::error::$TAG was published but GitHub does not report it as immutable. Check the repository's immutable releases setting."; exit 1; }
 
   # The CLI on npm (#349), after the GitHub release is published. A failure
-  # here leaves that release as it is; re-run this job alone. A version on npm
-  # cannot be replaced, so a re-run publishes only when the version is not
-  # there, and passes when it is there with this build's tarball.
+  # here leaves that release as it is; re-run this job alone. A re-run uses
+  # the workflow as it was at the tag, so a fix to this job ships with the
+  # next version (#354). A version on npm cannot be replaced, so a re-run
+  # publishes only when the version is not there, and passes when it is there
+  # with this build's tarball.
   #
   # Until trusted publishing is set up for the package (it needs the package
   # to exist), npm takes the NPM_TOKEN secret; the provenance statement is
@@ -313,7 +315,9 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          tarball="cli/cronai-vaultore-$TAG.tgz"
+          # An absolute path: npm reads a relative one without ./ as a GitHub
+          # repository (owner/repo), which is how 0.5.1 failed (#354).
+          tarball="$PWD/cli/cronai-vaultore-$TAG.tgz"
           built="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 -w0)"
 
           # E404 both for a package that does not exist yet and for a version
