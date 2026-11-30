@@ -640,13 +640,13 @@ export class OutputSerializer {
     // cell instead.
     const blockEnd = findCellBlockEnd(nextContent, output.cellId);
     if (blockEnd !== undefined) {
-      // Blank lines after the block are replaced by the callout's own spacing.
+      // Blank lines after the block are replaced by the callout's own spacing:
+      // one blank line before what follows, since a line right after a callout
+      // continues it in Markdown (#212), and one newline if the note ends there.
       const blankLines = /^(?:\n[ \t]*)*/.exec(nextContent.slice(blockEnd))?.[0] ?? "";
-      const restStart = blockEnd + blankLines.length;
       const before = nextContent.slice(0, blockEnd);
-      const after = nextContent.slice(restStart).replace(/^\n+/, "\n");
-      const separator = after.startsWith("\n") ? "" : "\n";
-      return `${before}\n\n${outputComment}${separator}${after}`;
+      const after = nextContent.slice(blockEnd + blankLines.length);
+      return `${before}\n\n${outputComment}${after === "" ? "\n" : "\n\n"}${after}`;
     }
 
     return nextContent.replace(/\n*$/, "") + "\n\n" + outputComment + "\n";
