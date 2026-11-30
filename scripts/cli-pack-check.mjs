@@ -19,7 +19,7 @@ import { join, resolve } from "node:path";
 const repo = resolve(import.meta.dirname, "..");
 const cli = join(repo, "packages/cli");
 const manifest = JSON.parse(readFileSync(join(cli, "package.json"), "utf8"));
-const EXPECTED_FILES = ["dist/LICENSE", "dist/THIRD_PARTY_NOTICES.md", "dist/cli.js", "package.json"];
+const EXPECTED_FILES = ["README.md", "dist/LICENSE", "dist/THIRD_PARTY_NOTICES.md", "dist/cli.js", "package.json"];
 
 const base = join(homedir(), ".cache");
 mkdirSync(base, { recursive: true });
@@ -44,10 +44,19 @@ try {
 	console.log(`packed ${packed.filename}: ${files.length} files, ${packed.size} bytes`);
 
 	// The release's npm job publishes this tarball by path; a dry run checks
-	// that npm accepts it as a package to publish (#354). It needs no login.
+	// that npm reads it as this package and version (#354). It needs no login.
+	// Between releases the version is on npm already and npm refuses to
+	// publish over it, which shows it read the tarball just as well (#363).
 	const tarball = join(scratch, packed.filename);
-	run("npm", ["publish", tarball, "--dry-run", "--access", "public"], scratch);
-	console.log(`npm publish --dry-run accepts ${packed.filename}`);
+	const spec = `${manifest.name}@${manifest.version}`;
+	try {
+		run("npm", ["publish", tarball, "--dry-run", "--access", "public"], scratch);
+		console.log(`npm publish --dry-run accepts ${spec}`);
+	} catch (err) {
+		const said = String(err.stderr ?? "");
+		if (!said.includes(`cannot publish over the previously published versions: ${manifest.version}`)) throw err;
+		console.log(`npm publish --dry-run reads ${spec}, which is on npm already`);
+	}
 
 	const install = join(scratch, "install");
 	mkdirSync(install);
