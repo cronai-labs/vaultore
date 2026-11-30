@@ -78,6 +78,7 @@ import {
 } from "./schedules";
 import {
 	configDirFrom,
+	flagNotFor,
 	hasExplicitVault,
 	keepDaysFrom,
 	parseArgs,
@@ -96,7 +97,7 @@ Usage:
   vaultore list [--vault <dir>] [--config-dir <name>]
   vaultore agent [--vault <dir>] [--config-dir <name>] [--rescan <seconds>] [--keep-days <n>] [--quiet]
   vaultore schedules list [--vault <dir>] [--config-dir <name>]
-  vaultore schedules approve <workflow.md>... [--owner agent|obsidian] [--allow <names>] [--deny <names>] [--vault <dir>]
+  vaultore schedules approve <workflow.md>... [--owner agent|obsidian] [--allow <names>] [--deny <names>] [--vault <dir>] [--config-dir <name>]
   vaultore schedules revoke <workflow.md>... [--vault <dir>]
   vaultore schedules export [--vault <dir>] [--config-dir <name>] [--out <file>]
   vaultore schedules log [<workflow.md>] [--vault <dir>]
@@ -161,6 +162,14 @@ Secrets are read from the environment:
   VAULTORE_OPENAI_APIKEY (or OPENAI_API_KEY)
   VAULTORE_ANTHROPIC_APIKEY (or ANTHROPIC_API_KEY)
 `;
+}
+
+/** The usage lines of one command ("run", "schedules approve"), for a usage error that concerns only it. */
+function usageOf(command: string): string {
+	const lines = usage()
+		.split("\n")
+		.filter((line) => line.startsWith(`  vaultore ${command} `) || line === `  vaultore ${command}`);
+	return `Usage:\n${lines.join("\n")}\n\nRun 'vaultore --help' for what each option does.\n`;
 }
 
 /** Runs a note: `vaultore run`, or with `catchUp` the catch-up of its missed runs (#269). */
@@ -818,6 +827,15 @@ async function main(): Promise<number> {
 	if (command === undefined || args.flags["help"] === true) {
 		process.stdout.write(usage());
 		return command === undefined && args.flags["help"] !== true ? 2 : 0;
+	}
+
+	// A flag the command does not take is refused, not ignored (#324).
+	const sub = command === "schedules" || command === "permissions" ? args.positional[0] : undefined;
+	const commandName = sub === undefined ? command : `${command} ${sub}`;
+	const notFor = flagNotFor(commandName, args.flags);
+	if (notFor !== undefined) {
+		process.stderr.write(`error: ${notFor}\n\n` + usageOf(commandName));
+		return 2;
 	}
 
 	switch (command) {
