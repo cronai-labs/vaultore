@@ -298,7 +298,7 @@ vaultore --version
 Or run it without installing: `npx @cronai/vaultore run <workflow.md>`. Each version on npm is
 published from this repository's release workflow with a provenance statement, which
 `npm audit signatures` checks after an install. A Homebrew formula is planned
-([#112](https://github.com/cronai-labs/vaultore/issues/112)).
+([#365](https://github.com/cronai-labs/vaultore/issues/365)).
 
 From a checkout instead:
 
