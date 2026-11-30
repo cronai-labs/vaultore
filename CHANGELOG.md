@@ -5,6 +5,17 @@ All notable changes to VaultOre will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.3] - 2026-11-30
+
+### Upgrading
+
+- **cli:** vaultore refuses a flag that the command does not take (exit 2) instead of ignoring it, for example --quiet on list. Remove such flags from scripts that call vaultore.
+
+### Bug Fixes
+
+- **cli:** A flag the command does not take is refused, not ignored ([#357](https://github.com/cronai-labs/vaultore/issues/357))
+- **parser:** Text after a cell stays outside its output callout ([#358](https://github.com/cronai-labs/vaultore/issues/358))
+
 ## [0.5.2] - 2026-11-30
 
 ### Bug Fixes
