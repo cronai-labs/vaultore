@@ -285,15 +285,15 @@ jobs:
   # publishes only when the version is not there, and passes when it is there
   # with this build's tarball.
   #
-  # Until trusted publishing is set up for the package (it needs the package
-  # to exist), npm takes the NPM_TOKEN secret; the provenance statement is
-  # signed with this job's OIDC token either way.
+  # npm trusts this workflow (trusted publishing, configured on npmjs.com for
+  # release.yml): the job authenticates with its OIDC token, and no npm token
+  # is stored anywhere. npm signs the provenance statement with the same token.
   npm:
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
-      id-token: write # the provenance statement, signed through Sigstore
+      id-token: write # trusted publishing and the provenance statement
     env:
       TAG: ${{ github.ref_name }}
       PACKAGE: "@cronai/vaultore"
@@ -308,13 +308,16 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
+          # No registry-url: it writes an .npmrc with a token placeholder,
+          # and no token is used here.
 
       - name: Publish, unless this version is on npm already
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
+          # Trusted publishing needs npm 11.5.1 or later.
+          npm_version="$(npm --version)"
+          printf '%s\n' 11.5.1 "$npm_version" | sort -V -C \
+            || { echo "::error::npm $npm_version cannot publish through trusted publishing; it needs 11.5.1 or later."; exit 1; }
           # An absolute path: npm reads a relative one without ./ as a GitHub
           # repository (owner/repo), which is how 0.5.1 failed (#354).
           tarball="$PWD/cli/cronai-vaultore-$TAG.tgz"
@@ -335,7 +338,8 @@ jobs:
             exit 1
           fi
 
-          [ -n "${NODE_AUTH_TOKEN:-}" ] || { echo "::error::The NPM_TOKEN secret is not set, so $PACKAGE@$TAG cannot be published. Add it, then re-run this job."; exit 1; }
+          # ENEEDAUTH here means npm does not trust this workflow: check the
+          # package's trusted publisher on npmjs.com (repository, release.yml).
           npm publish "$tarball" --provenance --access public
 
       # Read back what the registry serves rather than trusting the publish:
@@ -347,13 +351,15 @@ jobs:
           set -euo pipefail
           built="sha512-$(openssl dgst -sha512 -binary "cli/cronai-vaultore-$TAG.tgz" | base64 -w0)"
           version=""
-          for attempt in $(seq 1 20); do
+          # npm processes a version before serving it; 0.5.2 took about five
+          # minutes, so this waits up to ten.
+          for attempt in $(seq 1 60); do
             version="$(npm view "$PACKAGE@$TAG" version 2>/dev/null || true)"
             [ "$version" = "$TAG" ] && break
-            echo "$PACKAGE@$TAG is not served yet (attempt $attempt of 20); retrying in 6 s."
-            sleep 6
+            echo "$PACKAGE@$TAG is not served yet (attempt $attempt of 60); retrying in 10 s."
+            sleep 10
           done
-          [ "$version" = "$TAG" ] || { echo "::error::npm does not serve $PACKAGE@$TAG two minutes after publishing."; exit 1; }
+          [ "$version" = "$TAG" ] || { echo "::error::npm does not serve $PACKAGE@$TAG ten minutes after publishing. Re-run this job once it does."; exit 1; }
           [ "$(npm view "$PACKAGE@$TAG" dist.integrity)" = "$built" ] \
             || { echo "::error::npm serves another tarball for $PACKAGE@$TAG than this build's."; exit 1; }
           predicate="$(npm view "$PACKAGE@$TAG" dist.attestations.provenance.predicateType)"

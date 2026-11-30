@@ -178,8 +178,10 @@ with a provenance statement, installs it back from the registry and runs it (#34
 version cannot be replaced either: a re-run publishes only a version that is not there, and
 passes when it is there with the same tarball. A failed `npm` job leaves the GitHub release
 as it is; re-run that job alone. A re-run uses the workflow as it was at the tag, so a fix
-to the job itself reaches npm only with the next version (#354). Until trusted publishing is set up for the package, it needs
-the repository secret `NPM_TOKEN`, a granular npm token that may publish `@cronai/vaultore`.
+to the job itself reaches npm only with the next version (#354). The job publishes through npm's
+trusted publishing: `@cronai/vaultore` on npmjs.com trusts this repository's `release.yml`, and
+the job authenticates with its GitHub OIDC token, so no npm token is stored. `npm trust list
+@cronai/vaultore` shows the configuration; an `ENEEDAUTH` in the job means it does not match.
 
 Releases are immutable once published: neither the assets nor the tag can change. A
 re-run never replaces an asset. It succeeds only if the published files are identical to
