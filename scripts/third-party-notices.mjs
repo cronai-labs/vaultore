@@ -41,6 +41,26 @@ export function renderNotices(notices) {
 	return `# Third-party notices\n\nThis package bundles the following packages, each under its own licence.\n\n${sections.join("\n\n")}\n`;
 }
 
+/**
+ * The notices as one block comment, for the end of a bundle that ships
+ * alone (the plugin's main.js, #347). A "*\/" inside a licence text would end
+ * the comment early, so it is written "* /".
+ */
+export function renderNoticesComment(notices) {
+	const body = renderNotices(notices).replaceAll("*/", "* /");
+	return `\n/*! ${NOTICES_MARKER}\n\n${body}*/\n`;
+}
+
+/** The first line of the comment block, which the packaging step looks for. */
+export const NOTICES_MARKER = "Third-party notices of the packages bundled into this file";
+
+/** The notices of every package a build bundled, sorted by name. */
+export function noticesFor(metafile, base) {
+	return [...bundledPackages(metafile, base)]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([name, dir]) => noticeOf(name, dir));
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
 	const [metafilePath, out] = process.argv.slice(2);
 	if (!metafilePath || !out || !existsSync(metafilePath)) {
@@ -48,8 +68,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 		process.exit(2);
 	}
 	const metafile = JSON.parse(readFileSync(metafilePath, "utf8"));
-	const packages = bundledPackages(metafile, resolve(dirname(metafilePath), ".."));
-	const notices = [...packages].sort(([a], [b]) => a.localeCompare(b)).map(([name, dir]) => noticeOf(name, dir));
+	const notices = noticesFor(metafile, resolve(dirname(metafilePath), ".."));
 	writeFileSync(out, renderNotices(notices));
 	console.log(`${out}: ${notices.map((n) => `${n.name} ${n.license}`).join(", ")}`);
 }

@@ -2,6 +2,8 @@ import { execSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { NOTICES_MARKER } from "./third-party-notices.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(scriptDir, "..");
@@ -40,6 +42,12 @@ if (!existsSync(distDir)) {
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
+
+// The bundled packages' notices ship in main.js itself (#347); a build
+// without them is not packaged.
+if (!readFileSync(resolve(distDir, "main.js"), "utf8").includes(NOTICES_MARKER)) {
+  throw new Error("dist/main.js carries no third-party notices; build it with `bun run build` (production)");
+}
 
 for (const artifact of artifacts) {
   copyFile(artifact.src, artifact.dest);
