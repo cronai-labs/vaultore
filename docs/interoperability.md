@@ -8,12 +8,12 @@ tools.
 
 ## Running Without Obsidian
 
-### `vaultore` CLI (implemented; not published to npm yet)
+### `vaultore` CLI
 
 `@cronai/vaultore` provides a standalone binary with a plain-filesystem
 `PlatformAdapter` — any directory of markdown is a vault.
 
-It is not on npm yet; build it from a checkout as the
+Install it with `npm install -g @cronai/vaultore`, or build it from a checkout, as the
 [README](../README.md#command-line-interface) shows.
 
 ```bash
