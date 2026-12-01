@@ -111,8 +111,9 @@ found`);
 		expect(read("created.md")).toBe("the user's note");
 	});
 
-	// The top level is read-only through the mount (#336): vault.mkdirp does
-	// nothing there, and vault.write, applied by the host, creates the folder.
+	// The top level is read-only through the mount (#336): vault.mkdirp hands
+	// a new folder there to the host (#344), and vault.write, applied by the
+	// host, creates the folders it needs as well.
 	it("creates a new top-level folder and note through vault.write", async () => {
 		const r = await runCell(`await vault.mkdirp("Summaries");
 await vault.write("Summaries/today.md", "summary");
@@ -122,6 +123,43 @@ await vault.write("top-level.md", "via the host");
 		expect(r.status).toBe("success");
 		expect(read("Summaries/today.md")).toBe("summary");
 		expect(read("top-level.md")).toBe("via the host");
+	});
+
+	it("creates a new top-level folder that vault.mkdirp hands over, with nothing in it (#344)", async () => {
+		const r = await runCell(`await vault.mkdirp("Archive/2026");
+({ exists: await vault.exists("Archive"), nested: await vault.exists("Archive/2026") })`);
+
+		expect(r.status).toBe("success");
+		expect(r.value).toEqual({ exists: true, nested: true });
+		expect(existsSync(path("Archive/2026"))).toBe(true);
+	});
+
+	it("creates a folder inside an existing one through the mount, at once (#344)", async () => {
+		const r = await runCell(`await vault.mkdirp("signals/deeper/still");
+require("node:fs").statSync("/workspace/signals/deeper/still").isDirectory()`);
+
+		expect(r.status).toBe("success");
+		expect(r.value).toBe(true);
+		expect(existsSync(path("signals/deeper/still"))).toBe(true);
+	});
+
+	it("throws when mkdir fails for another reason, naming it (#344)", async () => {
+		writeFileSync(path("signals/a-file"), "not a folder");
+
+		const r = await runCell(`await vault.mkdirp("signals/a-file/below");
+"unreachable"`);
+
+		expect(r.status).toBe("error");
+		expect(String(r.value)).toContain('vault.mkdirp("signals/a-file/below") failed');
+	});
+
+	it("has the host refuse a handed-over folder it refuses for writes (#344)", async () => {
+		const r = await runCell(`await vault.mkdirp(".git/hooks");
+"done"`);
+
+		expect(r.status).toBe("error");
+		expect(String(r.value)).toContain("which tools on the host act on");
+		expect(existsSync(path(".git"))).toBe(false);
 	});
 
 	it("a cell reads its own pending writes", async () => {

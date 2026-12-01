@@ -1637,6 +1637,20 @@ interface PendingVaultWrite {
   base: WriteBase;
 }
 
+/**
+ * A folder `vault.mkdirp` could not create through the mount: a new folder at
+ * the vault's top level, which cells see read-only (#336). The host creates
+ * it, under the same rules as a write (#344).
+ */
+interface PendingVaultFolder {
+  path: string;
+  folder: true;
+}
+
+type PendingVaultEntry = PendingVaultWrite | PendingVaultFolder;
+
+const isFolder = (entry: PendingVaultEntry): entry is PendingVaultFolder => "folder" in entry;
+
 function handOffError(detail: string): Error {
   return new Error(
     `The cell's vault.write hand-off is malformed (${detail}); none of its writes were applied.`
@@ -1689,7 +1703,7 @@ function frameError(detail: string): Error {
 function parseCellStdout(
   stdout: string,
   frame: CellFrame
-): { value: unknown; writes: PendingVaultWrite[] } {
+): { value: unknown; writes: PendingVaultEntry[] } {
   const lines = stdout.split("\n").map((line) => line.replace(/\r$/, ""));
   const at = (marker: string) =>
     lines.flatMap((line, index) => (line === marker ? [index] : []));
@@ -1733,7 +1747,7 @@ function parseCellStdout(
   return { value, writes: parsePendingWrites(lines[writes + 1] ?? "") };
 }
 
-function parsePendingWrites(line: string): PendingVaultWrite[] {
+function parsePendingWrites(line: string): PendingVaultEntry[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(line);
@@ -1743,7 +1757,16 @@ function parsePendingWrites(line: string): PendingVaultWrite[] {
   if (!Array.isArray(parsed)) throw handOffError("not a list");
 
   const seen = new Set<string>();
-  return parsed.map((entry: unknown, i) => {
+  return parsed.map((entry: unknown, i): PendingVaultEntry => {
+    const folder = entry as Partial<PendingVaultFolder> | null;
+    if (folder && "folder" in folder) {
+      if (folder.folder !== true || typeof folder.path !== "string" || Object.keys(folder).length !== 2) {
+        throw handOffError(`entry ${i} is a folder and needs only a path`);
+      }
+      if (seen.has(folder.path)) throw handOffError(`${folder.path} appears twice`);
+      seen.add(folder.path);
+      return { path: folder.path, folder: true };
+    }
     const write = entry as Partial<PendingVaultWrite> | null;
     if (!write || typeof write.path !== "string" || typeof write.content !== "string") {
       throw handOffError(`entry ${i} needs a path and text content`);
@@ -1817,9 +1840,11 @@ function writablePath(
 }
 
 /**
- * Apply a cell's writes, all or none. Every path and every base is checked
- * before the first write, so a refusal leaves the vault as the cell found it.
- * A write without a base is applied as given.
+ * Apply a cell's writes and the folders it handed over, all or none. Every
+ * path and every base is checked before the first change, so a refusal leaves
+ * the vault as the cell found it. Folders are created first, then the writes
+ * applied in the order the cell made them. A write without a base is applied
+ * as given.
  *
  * The check and the write are separate calls, so an edit landing in between
  * (milliseconds, against the seconds a container runs) is not caught.
@@ -1828,7 +1853,7 @@ async function applyVaultWrites(
   platform: PlatformAdapter,
   permissions: Pick<ResolvedPermissions, "vaultRead" | "vaultWrite">,
   runContext: Pick<RunContext, "runDir">,
-  writes: readonly PendingVaultWrite[]
+  writes: readonly PendingVaultEntry[]
 ): Promise<void> {
   if (writes.length === 0) return;
 
@@ -1841,7 +1866,7 @@ async function applyVaultWrites(
   // Where each path really leads, before anything is read or written: a cell
   // can plant a symbolic link through the mount. The rules above apply again
   // to the real path, so an in-vault link cannot reach a config folder either.
-  const resolved: PendingVaultWrite[] = [];
+  const resolved: PendingVaultEntry[] = [];
   for (const write of checked) {
     let real: string;
     try {
@@ -1863,7 +1888,7 @@ async function applyVaultWrites(
 
   const conflicts: string[] = [];
   for (const write of resolved) {
-    if (write.base === null) continue;
+    if (isFolder(write) || write.base === null) continue;
     const present = await platform.exists(write.path);
     if ("absent" in write.base) {
       if (present) conflicts.push(`${write.path} exists now; the cell found it missing`);
@@ -1887,9 +1912,11 @@ async function applyVaultWrites(
   }
 
   const applied: string[] = [];
-  for (const write of resolved) {
+  const ordered = [...resolved.filter(isFolder), ...resolved.filter((entry) => !isFolder(entry))];
+  for (const write of ordered) {
     try {
-      await platform.writeFile(write.path, write.content);
+      if (isFolder(write)) await platform.mkdirp(write.path);
+      else await platform.writeFile(write.path, write.content);
     } catch (err) {
       const done = applied.length > 0 ? `already written: ${applied.join(", ")}` : "nothing was written before it";
       throw new Error(`Vault write to ${write.path} failed: ${errorMessage(err)} (${done}).`);
@@ -2110,6 +2137,9 @@ function __vaultore_writable(path) {
 // on disk per path: the SHA-256 of the text it read, or that nothing was there.
 const __vaultore_pending = new Map();
 const __vaultore_bases = new Map();
+// Folders vault.mkdirp could not create through the mount: new folders at the
+// top level, which is read-only to cells. The host creates them (#344).
+const __vaultore_folders = new Set();
 let __vaultore_handedOff = false;
 function __vaultore_sha256(text) {
   const hasher = new Bun.CryptoHasher("sha256");
@@ -2118,18 +2148,22 @@ function __vaultore_sha256(text) {
 }
 function __vaultore_handOff() {
   console.log(${JSON.stringify(frame.writesStart)});
-  console.log(JSON.stringify(Array.from(__vaultore_pending.values())));
+  console.log(JSON.stringify([
+    ...Array.from(__vaultore_folders, (path) => ({ path, folder: true })),
+    ...__vaultore_pending.values(),
+  ]));
   console.log(${JSON.stringify(frame.writesEnd)});
   __vaultore_handedOff = true;
 }
 // A cell that ends with process.exit() never reaches the hand-off; fail it
 // rather than drop its writes without a word.
 process.on("exit", () => {
-  if (__vaultore_handedOff || __vaultore_pending.size === 0) return;
+  const handed = __vaultore_pending.size + __vaultore_folders.size;
+  if (__vaultore_handedOff || handed === 0) return;
   require("node:fs").writeSync(
     2,
-    "The cell exited before VaultOre could apply its " + __vaultore_pending.size +
-      " vault.write call(s); nothing was written. Do not call process.exit() in a TS cell.\\n"
+    "The cell exited before VaultOre could apply its " + handed +
+      " vault.write and vault.mkdirp call(s); nothing was written. Do not call process.exit() in a TS cell.\\n"
   );
   process.exitCode = 1;
 });
@@ -2170,13 +2204,29 @@ const vault = {
     }
     const rel = __vaultore_rel(path);
     if (__vaultore_pending.has(rel)) return true;
+    for (const folder of __vaultore_folders) {
+      if (folder === rel || folder.startsWith(rel + "/")) return true;
+    }
     const found = await Bun.file("/workspace/" + rel).exists();
     if (!found) __vaultore_bases.set(rel, { absent: true });
     return found;
   },
+  // Through the mount where it can. A new folder at the top level, which is
+  // read-only to cells (#336), is handed to the host, which creates it after
+  // the cell like a vault.write; anything else that fails throws (#344).
   async mkdirp(path) {
-    const proc = Bun.spawn(["mkdir", "-p", __vaultore_writable(path)]);
-    await proc.exited;
+    const target = __vaultore_writable(path);
+    const proc = Bun.spawn(["mkdir", "-p", target], { stdout: "ignore", stderr: "pipe" });
+    const said = (await new Response(proc.stderr).text()).trim();
+    const code = await proc.exited;
+    if (code === 0) return;
+    const rel = __vaultore_rel(path).split("/").filter((s) => s !== "" && s !== ".").join("/");
+    const top = rel.split("/")[0];
+    if (top && Bun.spawnSync(["test", "-e", "/workspace/" + top]).exitCode !== 0) {
+      __vaultore_folders.add(rel);
+      return;
+    }
+    throw new Error("vault.mkdirp(" + JSON.stringify(String(path)) + ") failed: " + (said || "mkdir exited with " + code));
   },
   async readRaw(path) {
     return await Bun.file(path).text();

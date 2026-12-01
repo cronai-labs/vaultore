@@ -32,6 +32,12 @@ interface Write {
 	base: Base;
 }
 
+/** A folder vault.mkdirp handed over (#344). */
+interface Folder {
+	path: string;
+	folder: true;
+}
+
 /** The nonce of the cell the mocked container is running, from its script. */
 let nonce = "";
 
@@ -41,7 +47,7 @@ function block(kind: "OUTPUT" | "WRITES", payload: string, key = nonce): string 
 }
 
 /** What a TS cell prints when it ends: its output, then its pending writes. */
-function stdout(writes: Write[] | string, value: unknown = "done"): string {
+function stdout(writes: Array<Write | Folder> | string, value: unknown = "done"): string {
 	const payload = typeof writes === "string" ? writes : JSON.stringify(writes);
 	return ["some log line", block("OUTPUT", JSON.stringify(value)), block("WRITES", payload), ""].join("\n");
 }
@@ -89,6 +95,7 @@ function vault(
 	mirrorToDisk(vaultRoot, files);
 	const written: string[] = [];
 	const reads: string[] = [];
+	const made: string[] = [];
 	const platform = {
 		platform: "cli",
 		configDir,
@@ -104,7 +111,9 @@ function vault(
 		},
 		exists: async (path: string) =>
 			path in files || Object.keys(files).some((file) => file.startsWith(`${path}/`)),
-		mkdirp: async () => undefined,
+		mkdirp: async (path: string) => {
+			if (!path.startsWith("_vaultore/")) made.push(path);
+		},
 		listFiles: async () => [],
 		getVaultRoot: async () => vaultRoot,
 		acquireRunLock: memoryRunLocks().acquireRunLock,
@@ -120,7 +129,7 @@ function vault(
 		deleteSecret: async () => undefined,
 		log: () => undefined,
 	} as unknown as PlatformAdapter;
-	return { platform, files, written, reads };
+	return { platform, files, written, reads, made };
 }
 
 async function run(
@@ -753,5 +762,105 @@ describe("symbolic links a cell may have planted", () => {
 		).rejects.toThrow(/no resolveInVault/);
 		expect(v.files["out.md"]).toBeUndefined();
 		expect(vi.mocked(execContainer)).not.toHaveBeenCalled();
+	});
+});
+
+// vault.mkdirp of a new folder at the top level, which cells see read-only
+// (#336), is handed to the host like a write (#344).
+describe("folders vault.mkdirp hands over", () => {
+	it("creates the folder, then applies the writes", async () => {
+		container(() =>
+			stdout([
+				{ path: "Archive", folder: true },
+				{ path: "Archive/note.md", content: "x", base: null },
+			])
+		);
+
+		const r = await run({});
+
+		expect(r.status).toBe("success");
+		expect(r.made).toEqual(["Archive"]);
+		expect(r.written).toEqual(["Archive/note.md"]);
+	});
+
+	it("creates an empty folder the cell made nothing in", async () => {
+		container(() => stdout([{ path: "Reports/2026", folder: true }]));
+
+		const r = await run({});
+
+		expect(r.status).toBe("success");
+		expect(r.made).toEqual(["Reports/2026"]);
+	});
+
+	for (const path of [".git/hooks", ".obsidian/snippets", ".vaultore", "../outside", "/etc"]) {
+		it(`refuses ${path} like a write, and creates and writes nothing`, async () => {
+			container(() =>
+				stdout([
+					{ path: "fine.md", content: "x", base: null },
+					{ path, folder: true },
+				])
+			);
+
+			const r = await run({});
+
+			expect(r.status).toBe("error");
+			expect(r.made).toEqual([]);
+			expect(r.written).toEqual([]);
+		});
+	}
+
+	it("creates no folder when a write of the same cell is refused", async () => {
+		container(() =>
+			stdout([
+				{ path: "Archive", folder: true },
+				{ path: "edited.md", content: "new", base: { sha256: sha("what the cell read") } },
+			])
+		);
+
+		const r = await run({ "edited.md": "changed since" });
+
+		expect(r.status).toBe("error");
+		expect(String(r.value)).toContain("edited.md changed since this cell read it");
+		expect(r.made).toEqual([]);
+	});
+
+	it("refuses a folder under vaultWrite: deny", async () => {
+		container(() => stdout([{ path: "Archive", folder: true }]));
+
+		const r = await run({}, "allow", "deny");
+
+		expect(r.status).toBe("error");
+		expect(r.made).toEqual([]);
+	});
+
+	for (const [entry, message] of [
+		[{ path: "A", folder: true, content: "x" }, "is a folder and needs only a path"],
+		[{ path: "A", folder: "yes" }, "is a folder and needs only a path"],
+		[{ path: 1, folder: true }, "is a folder and needs only a path"],
+	] as const) {
+		it(`refuses a malformed folder entry ${JSON.stringify(entry)}`, async () => {
+			container(() => stdout(JSON.stringify([entry])));
+
+			const r = await run({});
+
+			expect(r.status).toBe("error");
+			expect(String(r.value)).toContain(message);
+			expect(r.made).toEqual([]);
+		});
+	}
+
+	it("refuses a path handed over as a folder and as a write", async () => {
+		container(() =>
+			stdout([
+				{ path: "A", folder: true },
+				{ path: "A", content: "x", base: null },
+			])
+		);
+
+		const r = await run({});
+
+		expect(r.status).toBe("error");
+		expect(String(r.value)).toContain("A appears twice");
+		expect(r.made).toEqual([]);
 	});
 });
