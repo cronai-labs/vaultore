@@ -54,6 +54,7 @@ import {
 import { SHORT_WAIT } from "./wait";
 import type { ScheduledSlot, SlotClaim, UnattendedApproval, VaultSchedules, VaultStateStore } from "@vaultore/core";
 import { NodeAdapter } from "./adapter";
+import { dispatch } from "./dispatch";
 import {
 	changedReason,
 	createApprovedRunner,
@@ -78,11 +79,8 @@ import {
 } from "./schedules";
 import {
 	configDirFrom,
-	flagNotFor,
 	hasExplicitVault,
 	keepDaysFrom,
-	parseArgs,
-	slotFrom,
 	rescanSecondsFrom,
 	toVaultRelative,
 	vaultRootFrom,
@@ -162,14 +160,6 @@ Secrets are read from the environment:
   VAULTORE_OPENAI_APIKEY (or OPENAI_API_KEY)
   VAULTORE_ANTHROPIC_APIKEY (or ANTHROPIC_API_KEY)
 `;
-}
-
-/** The usage lines of one command ("run", "schedules approve"), for a usage error that concerns only it. */
-function usageOf(command: string): string {
-	const lines = usage()
-		.split("\n")
-		.filter((line) => line.startsWith(`  vaultore ${command} `) || line === `  vaultore ${command}`);
-	return `Usage:\n${lines.join("\n")}\n\nRun 'vaultore --help' for what each option does.\n`;
 }
 
 /** Runs a note: `vaultore run`, or with `catchUp` the catch-up of its missed runs (#269). */
@@ -641,24 +631,12 @@ async function cmdSchedulesLog(args: ParsedArgs): Promise<number> {
 	return 0;
 }
 
-/** `slotFrom`, with a usage error printed and null for a bad one. */
-function slotArg(args: ParsedArgs): Date | undefined | null {
-	try {
-		return slotFrom(args.positional);
-	} catch (err) {
-		process.stderr.write(`error: ${errorMessage(err)}\n\n` + usage());
-		return null;
-	}
-}
-
-async function cmdSchedulesDismiss(args: ParsedArgs): Promise<number> {
+async function cmdSchedulesDismiss(args: ParsedArgs, slot: Date | undefined): Promise<number> {
 	const noteArg = args.positional[0];
 	if (!noteArg) {
 		process.stderr.write("error: missing workflow file\n\n" + usage());
 		return 2;
 	}
-	const slot = slotArg(args);
-	if (slot === null) return 2;
 	const vaultRoot = vaultRootFrom(args.flags);
 	const notePath = toVaultRelative(vaultRoot, noteArg, { vaultExplicit: hasExplicitVault(args.flags) });
 	const dismissed = await dismissMissedSlots({ vaultRoot, notePath, slot, by: "vaultore" });
@@ -670,11 +648,6 @@ async function cmdSchedulesDismiss(args: ParsedArgs): Promise<number> {
 	return 0;
 }
 
-/**
- * Shows or sets how many minutes late a scheduled run may start, for this
- * machine: the file both runners read (Obsidian's "Late after"). A running
- * agent follows a change within a minute.
- */
 /** `vaultore permissions share [on | off]` (#331). */
 async function cmdPermissionsShare(args: ParsedArgs): Promise<number> {
 	let line: string;
@@ -713,6 +686,11 @@ async function cmdPermissionsForget(args: ParsedArgs): Promise<number> {
 	return 0;
 }
 
+/**
+ * Shows or sets how many minutes late a scheduled run may start, for this
+ * machine: the file both runners read (Obsidian's "Late after"). A running
+ * agent follows a change within a minute.
+ */
 async function cmdSchedulesLateAfter(args: ParsedArgs): Promise<number> {
 	let line: string;
 	try {
@@ -808,70 +786,30 @@ async function cmdSchedulesExport(args: ParsedArgs): Promise<number> {
 }
 
 async function main(): Promise<number> {
-	const argv = process.argv.slice(2);
-
-	let args: ParsedArgs;
-	try {
-		args = parseArgs(argv);
-	} catch (err) {
-		process.stderr.write(`error: ${errorMessage(err)}\n\n` + usage());
-		return 2;
-	}
-
-	const command = args.positional.shift();
-
-	if (args.flags["version"] === true) {
-		process.stdout.write(`${VERSION}\n`);
-		return 0;
-	}
-	if (command === undefined || args.flags["help"] === true) {
-		process.stdout.write(usage());
-		return command === undefined && args.flags["help"] !== true ? 2 : 0;
-	}
-
-	// A flag the command does not take is refused, not ignored (#324).
-	const sub = command === "schedules" || command === "permissions" ? args.positional[0] : undefined;
-	const commandName = sub === undefined ? command : `${command} ${sub}`;
-	const notFor = flagNotFor(commandName, args.flags);
-	if (notFor !== undefined) {
-		process.stderr.write(`error: ${notFor}\n\n` + usageOf(commandName));
-		return 2;
-	}
-
-	switch (command) {
-		case "run":
-			return cmdRun(args);
-		case "list":
-			return cmdList(args);
-		case "agent":
-			return cmdAgent(args);
-		case "schedules": {
-			const sub = args.positional.shift();
-			if (sub === "list") return cmdSchedulesList(args);
-			if (sub === "approve") return cmdSchedulesApprove(args);
-			if (sub === "revoke") return cmdSchedulesRevoke(args);
-			if (sub === "export") return cmdSchedulesExport(args);
-			if (sub === "log") return cmdSchedulesLog(args);
-			if (sub === "catch-up") {
-				const slot = slotArg(args);
-				return slot === null ? 2 : cmdRun(args, { slot });
-			}
-			if (sub === "dismiss") return cmdSchedulesDismiss(args);
-			if (sub === "late-after") return cmdSchedulesLateAfter(args);
-			process.stderr.write(`error: unknown schedules subcommand '${sub ?? ""}'\n\n` + usage());
-			return 2;
+	return dispatch(
+		process.argv.slice(2),
+		{
+			run: (args) => cmdRun(args),
+			list: cmdList,
+			agent: cmdAgent,
+			"schedules list": cmdSchedulesList,
+			"schedules approve": cmdSchedulesApprove,
+			"schedules revoke": cmdSchedulesRevoke,
+			"schedules export": cmdSchedulesExport,
+			"schedules log": cmdSchedulesLog,
+			"schedules catch-up": (args, slot) => cmdRun(args, { slot }),
+			"schedules dismiss": (args, slot) => cmdSchedulesDismiss(args, slot),
+			"schedules late-after": cmdSchedulesLateAfter,
+			"permissions forget": cmdPermissionsForget,
+			"permissions share": cmdPermissionsShare,
+		},
+		{
+			out: (text) => process.stdout.write(text),
+			err: (text) => process.stderr.write(text),
+			usage,
+			version: VERSION,
 		}
-		case "permissions": {
-			const sub = args.positional.shift();
-			if (sub === "forget") return cmdPermissionsForget(args);
-			if (sub === "share") return cmdPermissionsShare(args);
-			process.stderr.write(`error: unknown permissions subcommand '${sub ?? ""}'\n\n` + usage());
-			return 2;
-		}
-		default:
-			process.stderr.write(`error: unknown command '${command}'\n\n` + usage());
-			return 2;
-	}
+	);
 }
 
 main()
