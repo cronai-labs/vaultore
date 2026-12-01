@@ -134,3 +134,22 @@ test("a line that starts with a command name keeps its lowercase", (t) => {
 	assert.match(release, /- \*\*cli:\*\* vaultore permissions forget \(\[#330\]/);
 	assert.match(release, /- A plain fix \(\[#192\]/);
 });
+
+// An identifier at the start keeps its case too: "vault.mkdirp fails …", not
+// "Vault.mkdirp fails …", and "main.js carries …" (#379).
+test("a line that starts with an identifier keeps it as written", (t) => {
+	const { release } = changelogFor(t, [
+		"fix(executor): vault.mkdirp fails when mkdir fails (#372)\n\nUpgrade-Note: vault.mkdirp in a TS cell now fails the cell.",
+		"fix(obsidian): main.js carries the licence notices (#352)",
+		"fix(core)!: runWorkflow() takes options (#400)\n\nBREAKING CHANGE: runWorkflow() takes one options object.",
+		"fix: a plain fix (#192)",
+		"fix: mkdirp is checked now (#193)",
+	]);
+
+	assert.match(release, /- \*\*executor:\*\* vault\.mkdirp fails when mkdir fails/);
+	assert.match(release, /### Upgrading\n\n- \*\*executor:\*\* vault\.mkdirp in a TS cell/);
+	assert.match(release, /- \*\*obsidian:\*\* main\.js carries the licence notices/);
+	assert.match(release, /- \*\*core:\*\* runWorkflow\(\) takes one options object/);
+	assert.match(release, /- A plain fix \(\[#192\]/);
+	assert.match(release, /- Mkdirp is checked now \(\[#193\]/);
+});
