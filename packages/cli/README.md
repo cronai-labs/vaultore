@@ -7,7 +7,7 @@ The command-line runner of [VaultOre](https://github.com/cronai-labs/vaultore): 
 ## Requirements
 
 - Node.js 20 or later.
-- A container engine, installed and running: [Docker](https://www.docker.com), [Podman](https://podman.io), [Colima](https://github.com/abiosoft/colima) (macOS) or [Apple `container`](https://github.com/apple/container) (macOS 26+, Apple silicon). Every run needs it.
+- A container engine, installed and running: [Docker](https://www.docker.com), [Podman](https://podman.io), [Colima](https://github.com/abiosoft/colima) (macOS) or [Apple `container`](https://github.com/apple/container) (macOS 26+, Apple silicon). Every run needs it. With Colima, use virtiofs file sharing (`colima start --vm-type vz --mount-type virtiofs`): with sshfs, a cell can read a stale copy of a note written a moment earlier.
 - An OpenAI or Anthropic API key, only for `ore:ai` cells: `VAULTORE_OPENAI_APIKEY` or `VAULTORE_ANTHROPIC_APIKEY` (or `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
 
 ## Install
@@ -58,6 +58,28 @@ vaultore --help                # every command and option
 ```
 
 `--vault <dir>` runs on another folder than the current one. The Obsidian plugin and this command share their approvals and answers in `~/.config/vaultore/`, so a vault can be used from both.
+
+`vaultore agent` stays in the foreground and runs approved notes until you stop it with Ctrl-C. To keep it running, start it under launchd (macOS) or systemd (Linux). One agent runs a vault at a time.
+
+Exit codes: `0` when everything ran, `1` when a cell failed or the command could not do its work, `2` for a usage error (an unknown command or option, a missing argument).
+
+## Settings
+
+Settings live in the vault, in `.vaultore/config.json`. For example (every key is optional; one left out takes its default):
+
+```json
+{
+  "runtimeEngine": "colima",
+  "outputRoot": "_vaultore",
+  "defaultProvider": "openai",
+  "defaultModel": "gpt-5-mini",
+  "aiTemperature": 0.2,
+  "aiMaxTokens": 800,
+  "aiTimeoutSeconds": 120
+}
+```
+
+`runtimeEngine` is `docker` (the default), `podman`, `colima` or `apple`; a note can name its own in its frontmatter (`runtime.engine`). `outputRoot` is the folder for run records and outputs. API keys never go in this file: they come from the environment (see Requirements).
 
 ## Documentation
 
