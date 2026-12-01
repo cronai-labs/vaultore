@@ -1,8 +1,8 @@
 /**
- * Packs the CLI as npm would publish it, checks that `npm publish --dry-run`
- * accepts the tarball (#354), installs it into an empty folder outside the
- * repository, and runs it: `vaultore --version`, then the hello-world fixture
- * in a scratch vault (#346). Run after `bun run build`.
+ * Packs the CLI as npm would publish it, installs the tarball into an empty
+ * folder outside the repository, and runs it: `vaultore --version`, then the
+ * hello-world fixture in a scratch vault (#346). Run after `bun run build`.
+ * Publishing it is scripts/npm-release.mjs, which CI previews (#366).
  *
  *   node scripts/cli-pack-check.mjs            # engine: VAULTORE_IT_ENGINE, default colima
  *
@@ -43,20 +43,7 @@ try {
 	}
 	console.log(`packed ${packed.filename}: ${files.length} files, ${packed.size} bytes`);
 
-	// The release's npm job publishes this tarball by path; a dry run checks
-	// that npm reads it as this package and version (#354). It needs no login.
-	// Between releases the version is on npm already and npm refuses to
-	// publish over it, which shows it read the tarball just as well (#363).
 	const tarball = join(scratch, packed.filename);
-	const spec = `${manifest.name}@${manifest.version}`;
-	try {
-		run("npm", ["publish", tarball, "--dry-run", "--access", "public"], scratch);
-		console.log(`npm publish --dry-run accepts ${spec}`);
-	} catch (err) {
-		const said = String(err.stderr ?? "");
-		if (!said.includes(`cannot publish over the previously published versions: ${manifest.version}`)) throw err;
-		console.log(`npm publish --dry-run reads ${spec}, which is on npm already`);
-	}
 
 	const install = join(scratch, "install");
 	mkdirSync(install);
