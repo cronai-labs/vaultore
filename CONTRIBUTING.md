@@ -174,7 +174,10 @@ build provenance, checks the uploaded files against the build and publishes it. 
 release notes are the version's `CHANGELOG.md` section.
 
 Then its `npm` job publishes the CLI, `@cronai/vaultore`, from the tarball the build packed,
-with a provenance statement, installs it back from the registry and runs it (#349). An npm
+with a provenance statement, installs it back from the registry and runs it (#349). It does so
+with `scripts/npm-release.mjs`, which CI runs as a preview on every pull request (#366):
+`node scripts/npm-release.mjs publish <tarball>` shows what npm has and runs
+`npm publish --dry-run`; only `--apply` publishes. An npm
 version cannot be replaced either: a re-run publishes only a version that is not there, and
 passes when it is there with the same tarball. A failed `npm` job leaves the GitHub release
 as it is; re-run that job alone. A re-run uses the workflow as it was at the tag, so a fix

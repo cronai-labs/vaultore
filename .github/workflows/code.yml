@@ -161,3 +161,15 @@ jobs:
         env:
           VAULTORE_IT_ENGINE: docker
         run: bun run cli:pack-check
+
+      # The release's npm job, as a preview (#366): the same script and the
+      # same relative tarball path, reading the registry and running
+      # npm publish --dry-run. Only the release publishes (--apply).
+      - name: npm publish, as a preview
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p cli
+          (cd "$GITHUB_WORKSPACE/packages/cli" && npm pack --pack-destination "$RUNNER_TEMP/cli")
+          version="$(node -p 'require(process.env.GITHUB_WORKSPACE + "/packages/cli/package.json").version')"
+          node "$GITHUB_WORKSPACE/scripts/npm-release.mjs" publish "cli/cronai-vaultore-$version.tgz"
