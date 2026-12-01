@@ -158,7 +158,8 @@ its network and proxy settings, or pull by hand: `docker pull oven/bun:1-alpine`
 
 **`Vault read permission denied`, `Vault write permission denied`, `AI cells require network permission`**
 The workflow lacks that permission. Check its `permissions:`; a permission at `ask` that was
-denied stays denied until the note changes
+denied stays denied until the note changes, or until you forget the note's answers with the
+command **Forget permission answers for this note**, so that the next run asks again
 ([permissions spec](../specs/permissions-spec.md#5-permission-decisions)). On Linux, also
 check that your user may use the engine (for Docker, the `docker` group).
 

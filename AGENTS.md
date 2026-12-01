@@ -18,11 +18,8 @@ VaultOre runs [Ore](https://github.com/cronai-labs/ore-spec) workflows: an Obsid
 
 ## Gates
 
-```bash
-bun install --frozen-lockfile
-bun run build && bun run test && bun run typecheck && bun run lint
-bun run test:scripts                            # when scripts/ changed
-bun run --cwd packages/core test:integration   # needs a container engine (default: colima)
-```
+The gates are listed once, in [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) (step 3), with
+the test commands under [Testing](CONTRIBUTING.md#testing). Run them before marking a pull
+request ready, and report their real numbers.
 
 colima shares only the home directory with its VM. The integration tests therefore create their vaults under `~/.cache`; a vault you run by hand (`vaultore run … --vault <dir>`) must live under `$HOME` too, or the container sees it empty.

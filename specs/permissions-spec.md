@@ -488,8 +488,9 @@ Specified in earlier versions of this document and **not built**.
   user did not write, with its source and requested permissions.
 - **"Remember my choice" checkbox** in the prompt, and **one prompt listing all requested
   permissions** instead of one modal each.
-- **Clearing stored decisions** from the settings, and from the CLI
-  ([#28](https://github.com/cronai-labs/vaultore/issues/28)).
+- **A list of the stored answers in the settings**, to review and clear them
+  ([#28](https://github.com/cronai-labs/vaultore/issues/28)). Today a note's answers are
+  forgotten one note at a time, in Obsidian or with `vaultore permissions forget` (§5).
 - **Audit log:** `.vaultore/audit.jsonl` with run, cell and permission events, retention and
   a setting to clear it. Today the run records (`run.json`, `index.json`) are the only log, and
   they do not record permission decisions.

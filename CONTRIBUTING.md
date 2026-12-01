@@ -62,13 +62,17 @@ unticked box fails `policy` and blocks the merge.
 
 1. Branch from `main` (`<issue>-<slug>`)
 2. Make focused commits following the conventions below
-3. Run `bun run build`, `bun run test`, `bun run typecheck`, `bun run lint`,
-   `bun run test:canonical` and, when you touched `scripts/`, `bun run test:scripts`
+3. Run the gates: `bun install --frozen-lockfile`, then `bun run build`, `bun run test` (unit
+   and canonical tests), `bun run typecheck` and `bun run lint`; `bun run test:scripts` when you
+   touched `scripts/`; and the container integration tests ([Testing](#testing)) when you
+   touched the executor, the runtime or the fixtures. This is the one list of gates; CI runs
+   all of them
 4. Open the PR against `main`. Two checks are required: `policy` (`policy.yml`: the PR title,
    the breaking footer, rebase-not-merge, the Definition of done, no tool attribution, pinned
    actions) runs on every PR event, edits included; `code` (`code.yml`: commitlint, secret scan,
    dependency audit, build, packaging, a build-reproducibility check, tests, typecheck, lint and
-   the container integration tests on Docker) runs only when the head commit moves. Editing the
+   the container integration tests on Docker) runs when the PR is opened or reopened and when
+   its head commit moves, in the merge queue, on `main` and when started by hand. Editing the
    title or description re-runs `policy` alone
    ([decision](docs/decisions/ci-two-checks.md))
 
