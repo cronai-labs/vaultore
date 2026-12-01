@@ -133,7 +133,10 @@ workflows.
 
 Shell cells, `vault.mkdirp()` and raw writes to `/workspace` (`Bun.write`, `node:fs`) go
 through the mount, limited only by the mounts (§3.3, §4.1). Obsidian sees them as
-external changes, and nothing checks them against what the cell read.
+external changes, and nothing checks them against what the cell read. `vault.mkdirp()` throws,
+with `mkdir`'s message, when the folder cannot be created, except for a new folder at the top
+level, which the mount cannot create: it hands that folder to the host, which creates it after
+the cell under the same rules as a `vault.write`, all or none with the cell's writes (#344).
 
 Output callouts, output files and run records are written by the host, not by cells, whatever
 this permission says.
@@ -196,7 +199,8 @@ the vault holds. What this costs and leaves open:
   mount, a cell cannot create, change, delete or rename a top-level note (`EROFS`). `vault.write`
   can, since the host applies it. A shell `mv` of a top-level note into a folder copies it and
   then fails to remove the original, leaving both.
-  `vault.mkdirp()` of a new top-level folder does nothing; `vault.write` into it creates it.
+  `vault.mkdirp()` of a new top-level folder is created by the host after the cell, and
+  `vault.write` into it creates it too; until then the cell sees it through `vault.exists` only.
 - **Two folders are two mounts:** `rename()` between them fails with `EXDEV`. Shell `mv` copies
   and deletes instead, and works.
 - **Reading another spelling** of a hidden folder works on a host whose file system ignores
