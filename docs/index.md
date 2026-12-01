@@ -1,6 +1,16 @@
 # VaultOre Documentation
 
-Where to find what. The [README](../README.md) covers installing and using the plugin.
+Where to find what. The [README](../README.md) covers what VaultOre is, installing it, and its
+security model.
+
+## Using VaultOre
+
+| Document | Covers |
+|----------|--------|
+| [The Obsidian plugin](plugin.md) | Commands, cell types, settings and their ranges |
+| [Scheduling](scheduling.md) | Scheduled notes in Obsidian and with `vaultore agent`: approvals, missed runs, several computers |
+| [The command-line runner](cli.md) | `@cronai/vaultore`: commands and options, settings, the agent |
+| [What VaultOre keeps](state.md) | Its files in and outside the vault, upgrading, uninstalling |
 
 ## Specifications
 
@@ -56,11 +66,15 @@ docs/
 ├── decisions/                # decision records, each with a re-check date
 ├── design/                   # designs of what is not built
 ├── internals/                # how the code works, below the map in ARCHITECTURE.md
+├── cli.md                    # the command-line runner
 ├── index.md                  # this file
 ├── interoperability.md
 ├── local-intelligence.md
+├── plugin.md                 # the Obsidian plugin
 ├── quickstart-plugin-dev.md
 ├── roadmap.md
+├── scheduling.md
+├── state.md                  # what VaultOre keeps, upgrading, uninstalling
 └── testing-fixtures.md
 
 specs/

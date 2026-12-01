@@ -50,7 +50,7 @@ the approvals again when a run is due, and names every scheduled note it
 does not run. A note is approved for the agent or for Obsidian, never both,
 in one file both read, kept outside the vault, so on a server that syncs the
 vault an approval cannot arrive with it ([permissions spec](../specs/permissions-spec.md) §6;
-where exactly: [README](../README.md#where-vaultore-keeps-things)). One agent
+where exactly: [What VaultOre keeps](state.md#where-vaultore-keeps-things)). One agent
 runs a vault at a time. It skips a scheduled run while the previous run of
 the same note is still going. Run it under systemd or launchd to keep it
 alive, as the user you approved with.
