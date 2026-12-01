@@ -1668,6 +1668,9 @@ interface CellFrame {
   outputEnd: string;
   writesStart: string;
   writesEnd: string;
+  /** On stderr: what the cell threw, as one line of JSON (#371). */
+  errorStart: string;
+  errorEnd: string;
 }
 
 function newCellFrame(): CellFrame {
@@ -1679,7 +1682,33 @@ function newCellFrame(): CellFrame {
     outputEnd: `__VAULTORE_OUTPUT_END_${nonce}__`,
     writesStart: `__VAULTORE_WRITES_START_${nonce}__`,
     writesEnd: `__VAULTORE_WRITES_END_${nonce}__`,
+    errorStart: `__VAULTORE_ERROR_START_${nonce}__`,
+    errorEnd: `__VAULTORE_ERROR_END_${nonce}__`,
   };
+}
+
+/**
+ * The error of a TS cell that failed, from its stderr. The runtime catches
+ * what the cell throws and frames its message (#371); without that, Bun
+ * prints an excerpt of the generated script before the message, which says
+ * nothing about the cell. What else the cell wrote to stderr follows the
+ * message. A cell that never ran its code, such as one with a syntax error,
+ * has no such block, and its stderr is the error as it is.
+ */
+function tsCellError(stderr: string, frame: Pick<CellFrame, "errorStart" | "errorEnd">, exitCode: number): string {
+  const lines = stderr.split("\n").map((line) => line.replace(/\r$/, ""));
+  const start = lines.indexOf(frame.errorStart);
+  if (start !== -1 && lines[start + 2] === frame.errorEnd) {
+    let message: string;
+    try {
+      message = String(JSON.parse(lines[start + 1] ?? ""));
+    } catch {
+      message = lines[start + 1] ?? "";
+    }
+    const rest = [...lines.slice(0, start), ...lines.slice(start + 3)].join("\n").trim();
+    return rest === "" ? message : `${message}\n\n${rest}`;
+  }
+  return stderr.trim() || `ts cell failed: exit ${exitCode}`;
 }
 
 function frameError(detail: string): Error {
@@ -1938,7 +1967,9 @@ async function executeTypeScriptCell(
   const runtimeScript = buildTypeScriptRuntime(outputs, permissions, runContext, frame);
   const { body, lastExpression } = extractLastExpression(cell.content);
 
-  const script = `${runtimeScript}\n\nconst __vaultore_value = await (async () => {\n${body}\nreturn ${lastExpression};\n})();\nconst __vaultore_payload = JSON.stringify(__vaultore_value);\nconsole.log(${JSON.stringify(frame.outputStart)});\nconsole.log(__vaultore_payload);\nconsole.log(${JSON.stringify(frame.outputEnd)});\n__vaultore_handOff();\n`;
+  // What the cell throws is caught and reported by the runtime (#371), so the
+  // error starts with its message, not with Bun's excerpt of this script.
+  const script = `${runtimeScript}\n\nlet __vaultore_payload;\ntry {\n  const __vaultore_value = await (async () => {\n${body}\nreturn ${lastExpression};\n})();\n  __vaultore_payload = JSON.stringify(__vaultore_value);\n} catch (__vaultore_error) {\n  __vaultore_fail(__vaultore_error);\n}\nconsole.log(${JSON.stringify(frame.outputStart)});\nconsole.log(__vaultore_payload);\nconsole.log(${JSON.stringify(frame.outputEnd)});\n__vaultore_handOff();\n`;
 
   const containerOpts: ContainerExecOptions = {
     image: runtime.image,
@@ -1963,7 +1994,7 @@ async function executeTypeScriptCell(
     throw new CellTimeoutError("ts", containerOpts.timeout);
   }
   if (result.exitCode !== 0) {
-    throw new Error(result.stderr.trim() || `ts cell failed: exit ${result.exitCode}`);
+    throw new Error(tsCellError(result.stderr, frame, result.exitCode));
   }
 
   // Only a cell that succeeded gets its writes applied: one that failed part
@@ -2082,7 +2113,7 @@ function buildTypeScriptRuntime(
   outputs: Map<string, CellOutput>,
   permissions: ResolvedPermissions,
   runContext: RunContext,
-  frame: Pick<CellFrame, "writesStart" | "writesEnd">
+  frame: Pick<CellFrame, "writesStart" | "writesEnd" | "errorStart" | "errorEnd">
 ): string {
   const outputsSource = cellOutputsSource(outputs);
 
@@ -2154,6 +2185,19 @@ function __vaultore_handOff() {
   ]));
   console.log(${JSON.stringify(frame.writesEnd)});
   __vaultore_handedOff = true;
+}
+// What the cell threw, framed on stderr for the host (#371). The cell ends
+// here, as an uncaught error would end it, and none of its writes apply.
+function __vaultore_fail(error) {
+  const message = error instanceof Error
+    ? (error.name && error.name !== "Error" ? error.name + ": " : "") + (error.message || error.name)
+    : String(error);
+  __vaultore_handedOff = true;
+  require("node:fs").writeSync(
+    2,
+    ${JSON.stringify(frame.errorStart)} + "\\n" + JSON.stringify(message) + "\\n" + ${JSON.stringify(frame.errorEnd)} + "\\n"
+  );
+  process.exit(1);
 }
 // A cell that ends with process.exit() never reaches the hand-off; fail it
 // rather than drop its writes without a word.
