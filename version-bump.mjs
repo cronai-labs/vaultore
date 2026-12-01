@@ -2,8 +2,9 @@
  * Version bump script for VaultOre.
  *
  * Syncs the version across every file that carries one, so that a release tag,
- * both Obsidian manifests, all three package manifests, the runtime VERSION
- * constant and versions.json can never drift apart.
+ * both Obsidian manifests, all three package manifests, their versions in
+ * bun.lock, the runtime VERSION constant and versions.json can never drift
+ * apart.
  *
  * Usage:
  *   bun run version:bump 0.2.0
@@ -13,6 +14,7 @@
  * refuses to publish when the tag and the manifests disagree.
  */
 import { readFileSync, writeFileSync } from "fs";
+import { setLockfileWorkspaceVersion } from "./scripts/lockfile-versions.mjs";
 
 const targetVersion = process.argv[2] || process.env.npm_package_version;
 
@@ -86,5 +88,14 @@ if (!pattern.test(source)) {
 
 writeFileSync(versionModule, source.replace(pattern, `export const VERSION = "${targetVersion}";`));
 console.log(`  updated ${versionModule}`);
+
+// 8. The workspace versions bun.lock records, which bun install --frozen-lockfile
+//    does not check (#375). Only those lines change; dependencies stay as resolved.
+let lock = readFileSync("bun.lock", "utf8");
+for (const dir of ["packages/cli", "packages/core", "packages/obsidian"]) {
+  lock = setLockfileWorkspaceVersion(lock, dir, targetVersion);
+}
+writeFileSync("bun.lock", lock);
+console.log("  updated bun.lock");
 
 console.log(`\nDone. Version ${targetVersion} (minAppVersion: ${minAppVersion})`);
