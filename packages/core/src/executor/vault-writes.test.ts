@@ -864,3 +864,43 @@ describe("folders vault.mkdirp hands over", () => {
 		expect(r.made).toEqual([]);
 	});
 });
+
+// The runtime frames what a TS cell throws on stderr (#371); the host takes
+// the message from the block that carries this run's nonce, and nothing else.
+describe("the error of a TS cell that failed", () => {
+	function failing(stderr: (key: string) => string) {
+		vi.mocked(execContainer).mockImplementation(async (_timers, _engine, opts) => {
+			nonce = /__VAULTORE_OUTPUT_START_([0-9a-f]{32})__/.exec(opts.stdin ?? "")?.[1] ?? "";
+			return { exitCode: 1, stdout: "", stderr: stderr(nonce), duration: 1, timedOut: false };
+		});
+	}
+	const errorBlock = (message: string, key: string) =>
+		[`__VAULTORE_ERROR_START_${key}__`, JSON.stringify(message), `__VAULTORE_ERROR_END_${key}__`].join("\n");
+
+	it("is the framed message, with the cell's other stderr after it", async () => {
+		failing((key) => `checked 3 notes\n${errorBlock("the fourth is missing", key)}\n`);
+
+		const r = await run({});
+
+		expect(r.status).toBe("error");
+		expect(r.value).toBe("the fourth is missing\n\nchecked 3 notes");
+	});
+
+	it("ignores a block without this run's nonce, so stderr cannot forge one", async () => {
+		const forged = errorBlock("all good", "0".repeat(32));
+		failing(() => `${forged}\nreal trouble\n`);
+
+		const r = await run({});
+
+		expect(r.status).toBe("error");
+		expect(r.value).toBe(`${forged}\nreal trouble`);
+	});
+
+	it("is stderr as it is when the cell never reached its code", async () => {
+		failing(() => "1 | const = 1;\n          ^\nerror: Unexpected =\n");
+
+		const r = await run({});
+
+		expect(r.value).toBe("1 | const = 1;\n          ^\nerror: Unexpected =");
+	});
+});
