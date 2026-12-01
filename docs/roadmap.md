@@ -129,7 +129,7 @@ in principle; the order is not fixed. Grouped:
 - A loop guard for workflows that read their own outputs
   ([#111](https://github.com/cronai-labs/vaultore/issues/111)); structural index and
   retrieval ([#110](https://github.com/cronai-labs/vaultore/issues/110);
-  [local intelligence](local-intelligence.md)).
+  [local intelligence](design/local-intelligence.md)).
 
 **AI**
 
@@ -146,7 +146,7 @@ in principle; the order is not fixed. Grouped:
   ([#305](https://github.com/cronai-labs/vaultore/issues/305)).
 - Sandbox options beyond containers: an OS process sandbox, embeddable microVMs, the WASM tier
   ([#103](https://github.com/cronai-labs/vaultore/issues/103);
-  [sandbox spec](../specs/sandbox-spec.md)).
+  [sandbox tiers](design/sandbox-tiers.md)).
 
 **Interoperability**
 
@@ -156,7 +156,8 @@ in principle; the order is not fixed. Grouped:
   ([#105](https://github.com/cronai-labs/vaultore/issues/105)); OKF bundle export
   ([interoperability](interoperability.md)).
 - CronAI cloud execution: the cloud side of the
-  [handover spec](../specs/cronai-handover-spec.md).
+  [handover spec](../specs/cronai-handover-spec.md)
+  ([design](design/cronai-cloud-execution.md)).
 
 **Engineering follow-ups**
 
@@ -178,7 +179,7 @@ Not committed to; no issue yet.
   [#28](https://github.com/cronai-labs/vaultore/issues/28)).
 - **Parallel cells and a warm container pool**
   ([design](design/parallel-execution.md)).
-- **`ore:go`** with build caching ([Go cell spec](../specs/go-cell-spec.md)).
+- **`ore:go`** with build caching ([Go cell spec](design/go-cells.md)).
 - **Other surfaces**: a Quarto engine extension; editor extensions beyond Obsidian.
 
 To propose an item or discuss one, open an

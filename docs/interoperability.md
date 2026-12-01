@@ -68,8 +68,9 @@ parser, executor and scheduler. Neither surface is published: the npm package
 `vaultore schedules export` writes a manifest of the vault's scheduled
 workflows, meant to hand them to CronAI infrastructure that runs the same
 `vaultore run` CLI. The export exists; the CronAI side does not yet. The
-contract (ownership, drift detection, permissions in the cloud) is
-specified in [specs/cronai-handover-spec.md](../specs/cronai-handover-spec.md).
+manifest is specified in [specs/cronai-handover-spec.md](../specs/cronai-handover-spec.md);
+ownership, drift detection and permissions in the cloud are a design,
+[CronAI cloud execution](design/cronai-cloud-execution.md).
 
 ## Open Knowledge Format (OKF)
 

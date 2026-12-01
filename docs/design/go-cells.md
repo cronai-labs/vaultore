@@ -3,7 +3,7 @@
 > **Status:** A design; not built. The parser accepts `ore:go` fences and a `go:` frontmatter
 > block, and the executor fails every `ore:go` cell as unsupported.  
 > **Version:** 0.1.0  
-> **Roadmap:** [Under consideration](../docs/roadmap.md#under-consideration)
+> **Roadmap:** [Under consideration](../roadmap.md#under-consideration)
 
 ## Overview
 
