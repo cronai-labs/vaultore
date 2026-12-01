@@ -32,12 +32,16 @@ body = """
 {% else -%}
 ## [Unreleased]
 {% endif %}
+{#- A line keeps its first letter when it starts with the command (#334) or an
+    identifier, a name directly followed by "." or "(" (#379): "vault.mkdirp
+    fails", not "Vault.mkdirp fails". Every other line is capitalised. #}
+{%- set keep_case = "^(vaultore |[a-z][A-Za-z0-9_]*[.(])" %}
 {%- set breaking = commits | filter(attribute="breaking", value=true) %}
 {%- if breaking | length > 0 %}
 ### Breaking changes
 {% for commit in breaking %}
 {%- set text = commit.breaking_description | replace_regex(from="\\s+", to=" ") %}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if text is starting_with("vaultore ") %}{{ text }}{% else %}{{ text | upper_first }}{% endif %}\
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if text is matching(keep_case) %}{{ text }}{% else %}{{ text | upper_first }}{% endif %}\
 {% endfor %}
 {% endif %}
 {%- set upgrading = false %}
@@ -51,14 +55,14 @@ body = """
 {% for commit in commits %}
 {%- for footer in commit.footers | filter(attribute="token", value="Upgrade-Note") %}
 {%- set text = footer.value | replace_regex(from="\\s+", to=" ") %}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if text is starting_with("vaultore ") %}{{ text }}{% else %}{{ text | upper_first }}{% endif %}\
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if text is matching(keep_case) %}{{ text }}{% else %}{{ text | upper_first }}{% endif %}\
 {% endfor %}
 {%- endfor %}
 {% endif %}
 {%- for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if commit.message is starting_with("vaultore ") %}{{ commit.message }}{% else %}{{ commit.message | upper_first }}{% endif %}\
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if commit.message is matching(keep_case) %}{{ commit.message }}{% else %}{{ commit.message | upper_first }}{% endif %}\
 {% endfor %}
 {% endfor %}\n
 """
