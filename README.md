@@ -73,7 +73,7 @@ access, and your own API key; the provider bills you for each request. Everythin
 cell runs the code written in the note. See the warning above.
 
 **Files outside the vault.** VaultOre reads and writes your notes, its outputs and its
-`.vaultore/` folder inside the vault; [Where VaultOre keeps things](#where-vaultore-keeps-things)
+`.vaultore/` folder inside the vault; [Where VaultOre keeps things](docs/state.md#where-vaultore-keeps-things)
 lists all of it. Outside the vault, it writes one small lock file per running note, in
 `~/.config/vaultore/locks` (`%APPDATA%\vaultore\locks` on Windows), so that Obsidian and the
 command-line runner never run one note at the same time; the file is removed when the run
@@ -120,119 +120,19 @@ secret that holds your API key.
 
 ## Using VaultOre
 
-### Commands
-
-Offered only on workflow notes (frontmatter `ore: true`). No hotkeys are set; assign them under
-**Settings → Hotkeys**.
-
-| Command | What it does |
-|---------|--------------|
-| **Run all cells** | Runs every cell of the note, in dependency order |
-| **Run cell** | Runs the cell under the cursor and the cells it depends on |
-| **Run cell only (skip dependencies)** | Runs the cell under the cursor, with its dependencies' last outputs |
-
-### Cells
-
-| Cell | Runs | Notes |
-|------|------|-------|
-| ` ```ore:ts ` | TypeScript on Bun, in a container | The last expression is the output. `cell("id")` reads another cell's output; `vault.read`, `vault.write`, `vault.exists`, `vault.mkdirp` work on notes; `vault.write` is applied after the cell, only if the notes it read are unchanged |
-| ` ```ore:shell ` | `sh` in a container | stdout is the output |
-| ` ```ore:ai ` | One request to your AI provider | `{{cellId}}` inserts an output, `{{note:Path/To/Note.md}}` a note. Needs `network: allow` |
-
-Both container cells use the workflow's `runtime.image` (default `oven/bun:1-alpine`). The
-[Ore specification](https://github.com/cronai-labs/ore-spec) defines the format, including
-cell attributes (`depends`, `timeout`, `model`, `temperature`, `maxTokens`) and the output
-files; [VaultOre's implementation](specs/ore-implementation.md) adds what VaultOre decides on
-top of it.
-
-### Settings
-
-| Setting | Default | |
-|---------|---------|---|
-| Default provider | OpenAI | OpenAI or Anthropic, for every `ore:ai` cell |
-| Default model | `gpt-5-mini` | Used when a cell sets no `model=`. Clearing the field sets the current provider's default (`claude-haiku-5-5` for Anthropic); switching the provider does the same while the field holds the old provider's default |
-| Temperature | provider default | |
-| Max tokens | 800 | |
-| AI request timeout | 120 seconds | |
-| Default runtime engine | Docker | A workflow's `runtime.engine` overrides it |
-| Output folder | `_vaultore` | Where run outputs are written |
-| Share permission answers with vaultore | on | Whether an answer to a note's permission request, given in Obsidian or with `vaultore run`, counts in both; off, each keeps its own. One value for your account on this computer (`vaultore permissions share`) |
-| OpenAI API key, Anthropic API key | none | The name of a secret in Obsidian's secret storage |
-| Scheduled-run history | 30 days | How long what each scheduled run came to is kept, 0 to 30 days; 0 keeps each for a day only |
-| Late after | 2 minutes | How late a scheduled run may start and still run, 2 to 60 minutes; later, it is listed under "Missed runs". One value for your account on this computer, shared with `vaultore agent`, not stored in the vault |
-| Run scheduled workflows | off | See [Scheduling](#scheduling) |
-
-### Scheduling
-
-```yaml
----
-ore: true
-name: Daily Summary
-schedule: "0 18 * * *"   # every day at 18:00, local time
----
-```
-
-Nothing runs on a schedule until you opt in. **Settings → VaultOre → Scheduled workflows**
-lists every note with a schedule, with its next run or why the schedule is invalid. For each note you choose who runs it on this computer: **Off**, **In Obsidian**, or **By the agent** (`vaultore agent`, below). A note runs in one of them, never in both. For the notes run in Obsidian, turn on
-**Run scheduled workflows**. An approval covers the note's path, its content and its permissions: an edit, a renamed note, or a note that arrives through sync is listed but does not run until you approve it again. **What an approval covers** can be set to *Narrow* for Obsidian: then only a change of the schedule or the permissions stops a note, and edited cells run unreviewed; `vaultore agent` is always strict. A row for `vaultore agent` says whether an agent runs this vault, and Obsidian tells you once when notes are handed to an agent that does not. The switch and your approvals
-belong to your account on this computer: they are kept outside the vault, in your account's folder, so sync carries them nowhere and another account does not share them. Earlier releases kept them in the plugin's settings, which sync carries; after upgrading from one, scheduling is off on each computer until you turn it on there and approve your notes again, and the plugin says so once on each computer where it was on. Scheduled runs happen only while
-Obsidian is open; `vaultore agent` runs them without Obsidian ([Command-Line
-Interface](#command-line-interface)).
-
-What holds for both runners:
-
-- **Scheduled runs ask nothing.** When you approve a note, you answer each `ask` permission for its scheduled runs; they, and catch-ups, run with exactly the permissions approved, and never use answers you gave when running the note yourself. Approving again after an edit asks only about what changed: an edited cell needs one click, a new `ask` needs only its answer. Each run's `run.json` says how it was started and where each permission came from ([unattended permissions](specs/permissions-spec.md#63-unattended-permissions)).
-- **Each occurrence runs at most once**, in Obsidian or in `vaultore agent`, whichever claims
-  it first; the other names who did. What each one came to is kept for 30 days at most
-  ("Scheduled-run history", `vaultore agent --keep-days`); `vaultore schedules log` shows it.
-- **An occurrence no runner fired is a missed run**: the computer slept, or nothing was running.
-  It is recorded when a runner looks again and said once (Obsidian as a notice, the agent on
-  stderr). Catch it up, one run for all the missed occurrences, or dismiss it: "Catch up" and
-  "Dismiss" under **Missed runs** in the settings, or `vaultore schedules catch-up | dismiss
-  <note.md>`. A failed catch-up is not retried. A note Obsidian runs is caught up only while
-  "Run scheduled workflows" is on.
-- **Late is more than two minutes**: an occurrence that would start later than that, because the
-  computer was asleep at its time, is not run but listed as missed. "Late after" (2 to 60
-  minutes) changes that for the computer, for both runners; `vaultore schedules late-after`
-  is the same setting.
-
-The model, its states and its limits: [schedule record spec](specs/schedule-record-spec.md).
-
-#### Several computers, one synced vault
-
-Each computer schedules on its own: **Run scheduled workflows**, the approvals and who runs each note,
-the record that lets an occurrence run once, the run locks and "Late after" are kept per
-computer, outside the vault. Two computers on which a note is approved each run it.
-
-Strictly, they are kept per account: each account on a computer has its own. Two accounts that
-open the same vault folder, and computers that share one on a network drive, are like two
-computers, except that they run at the same moment into the same files, and a note one of them
-runs is not refused to the other. A vault opened through a symbolic link is the same vault: both
-paths share the approvals, the record and the locks. Running once beyond one account:
-[#287](https://github.com/cronai-labs/vaultore/issues/287).
-
-What sync carries depends on your sync. iCloud, Nextcloud, Syncthing and Obsidian Sync with
-plugin settings on carry `.obsidian/plugins/vaultore/data.json`, which holds the plugin's other
-settings. Your answers to a note's permission requests are kept for your account on each computer, outside the vault, so a note that arrives through sync asks again on each computer; carrying answers between computers you trust is planned ([#305](https://github.com/cronai-labs/vaultore/issues/305)). Run records and the result callouts
-in notes travel with the vault, so two computers write into the same notes.
-
-**Let one computer schedule:** approve the note there only, in Obsidian or for the agent.
-Sync cannot keep two computers from both running a note: each would take a lock or a lease in
-its own copy and learn of the other only after both had run. That needs one service all
-computers ask, which is what [CronAI](specs/cronai-handover-spec.md) is for. A warning when a
-note runs on two computers: [#274](https://github.com/cronai-labs/vaultore/issues/274).
+Open a workflow note (frontmatter `ore: true`) and run **VaultOre: Run all cells** from the
+command palette. The commands, the cell types (`ore:ts`, `ore:shell`, `ore:ai`) and every
+setting: [docs/plugin.md](docs/plugin.md). Running notes on a schedule, in Obsidian or with
+`vaultore agent`: [docs/scheduling.md](docs/scheduling.md).
 
 ## Security Model
 
-**Permissions** are declared per workflow in frontmatter, each `allow`, `deny` or `ask`.
-The defaults ([permissions spec](specs/permissions-spec.md), the single source):
-
-| Permission | Default | Controls |
-|------------|---------|----------|
-| `network` | `deny` | Network for container cells; required by AI cells |
-| `vaultRead` | `allow` | Whether the vault is mounted into containers; `{{note:}}` |
-| `vaultWrite` | `deny` | Whether the vault's folders are writable; the top level only through `vault.write` |
-| `buildNetwork` | `deny` | Nothing yet (reserved for planned Python and Go cells) |
+**Permissions** are declared per workflow in frontmatter, each `allow`, `deny` or `ask`:
+`network` (for container cells; AI cells need it), `vaultRead` (the vault mounted into
+containers, and `{{note:}}`), `vaultWrite` (its folders writable) and `buildNetwork` (reserved).
+Unless a note says otherwise, only `vaultRead` is allowed; the
+[permissions spec](specs/permissions-spec.md#21-defaults) holds the defaults and what each
+one controls.
 
 **The mount enforces them.** A container cell sees the vault read-only, the vault with its
 folders read-write, only its own run directory, or nothing, depending on `vaultRead` and
@@ -260,7 +160,7 @@ engine: [sandbox spec](specs/sandbox-spec.md) and permissions spec §4.
 of its frontmatter and cells; when either changes, including through sync, you are asked
 again. A permission set to `allow` or `deny` in the note is applied without a prompt.
 
-**Scheduling needs consent**, off by default, per note and schedule (above).
+**Scheduling needs consent**, off by default, per note and schedule ([Scheduling](docs/scheduling.md)).
 
 **API keys** live in Obsidian's secret storage. VaultOre's settings hold only the name of the
 secret you selected, never the key, and the plugin never writes to the secret storage. Keys
@@ -280,7 +180,7 @@ are used for the provider request only, not passed to containers.
   component of a path is refused wherever it points. A workflow in a folder linked from outside
   the vault therefore cannot run.
 - **Several computers on one synced vault** each run a scheduled note; let one schedule
-  ([above](#several-computers-one-synced-vault)). The same holds for several accounts on one
+  ([above](docs/scheduling.md#several-computers-one-synced-vault)). The same holds for several accounts on one
   computer and for a vault on a network drive ([#287](https://github.com/cronai-labs/vaultore/issues/287)).
 - **The Apple `container` engine** is covered by unit tests only, not yet by runs against a
   real installation.
@@ -292,125 +192,19 @@ folder of Markdown. It needs Node.js 20 or later and, like the plugin, a contain
 
 ```bash
 npm install -g @cronai/vaultore
-vaultore --version
+vaultore run <workflow.md>
 ```
 
-Or run it without installing: `npx @cronai/vaultore run <workflow.md>`. Each version on npm is
-published from this repository's release workflow with a provenance statement, which
-`npm audit signatures` checks after an install. A Homebrew formula is planned
-([#365](https://github.com/cronai-labs/vaultore/issues/365)).
-
-From a checkout instead:
-
-```bash
-git clone https://github.com/cronai-labs/vaultore.git
-cd vaultore && bun install && bun run build
-alias vaultore="node $PWD/packages/cli/dist/cli.js"
-```
-
-```
-vaultore run <workflow.md> [--vault <dir>] [--config-dir <name>] [--cell <id>] [--skip-deps] [--yes] [--quiet]
-vaultore list [--vault <dir>] [--config-dir <name>]
-vaultore agent [--vault <dir>] [--config-dir <name>] [--rescan <seconds>] [--keep-days <n>] [--quiet]
-vaultore schedules list [--vault <dir>] [--config-dir <name>]
-vaultore schedules approve <workflow.md>... [--owner agent|obsidian] [--allow <names>] [--deny <names>] [--vault <dir>] [--config-dir <name>]
-vaultore schedules revoke <workflow.md>... [--vault <dir>]
-vaultore schedules export [--vault <dir>] [--config-dir <name>] [--out <file>]
-vaultore schedules log [<workflow.md>] [--vault <dir>]
-vaultore schedules catch-up <workflow.md> [<slot>] [--vault <dir>] [--config-dir <name>] [--quiet]
-vaultore schedules dismiss <workflow.md> [<slot>] [--vault <dir>]
-vaultore schedules late-after [<minutes> | default]
-vaultore permissions forget <workflow.md> [<permission>...] [--vault <dir>]
-vaultore permissions share [on | off]
-vaultore --version | --help
-```
-
-- Settings come from `<vault>/.vaultore/config.json` (read again when it changes, and changed under a lock, so commands running at once, an agent and a `vaultore run`, keep each other's changes; one that is not JSON is refused, not replaced): `defaultProvider`, `defaultModel`,
-  `aiTemperature`, `aiMaxTokens`, `aiTimeoutSeconds`, `runtimeEngine`, `outputRoot`. API keys come from the environment
-  (`VAULTORE_OPENAI_APIKEY` or `OPENAI_API_KEY`, `VAULTORE_ANTHROPIC_APIKEY` or
-  `ANTHROPIC_API_KEY`).
-- `--config-dir <name>`: when Obsidian is set to use another config folder than `.obsidian`,
-  name it, so that it is skipped when looking for workflows and hidden from cells.
-- In `vaultore run`, permissions at `ask` that are not answered yet are denied for the run unless you pass `--yes`; `--yes` allows them, and
-  that answer is kept for this account on this computer, until the note changes, in `~/.config/vaultore/answers.json`, which Obsidian uses too: an answer given in either applies in both, a Deny included, which `--yes` does not change. Whether they share answers is your choice: `vaultore permissions share off` (or Obsidian's **Share permission answers with vaultore**) gives each its own file, and each asks for itself; switching copies nothing. A run says which kept answer it used. A run without `--yes` stores nothing. `vaultore permissions forget <note.md> [<permission>...]` forgets a note's answers, or those named, so that the next run asks again; in Obsidian, the command **Forget permission answers for this note** does the same.
-- `vaultore agent` is a scheduler daemon. **It runs a scheduled note only after
-  `vaultore schedules approve <note.md>`**, or **By the agent** in Obsidian's settings, and only while the note's frontmatter and cells are
-  what you approved: an edit to either, including one that arrives through sync, stops it until
-  you approve again. `vaultore schedules list` shows where each note stands and who runs it, and the agent
-  names what it does not run. It runs each note with the permissions approved: answer an `ask` with `vaultore schedules approve <note.md> --allow network` (or `--deny`); `schedules approve` prints what each permission is and what changed since the last approval. `vaultore agent --yes` was removed. One agent runs a vault at a time; a second one is refused.
-- `vaultore schedules approve --owner obsidian` hands a note to Obsidian instead; approving it for the other runner hands it over. The approvals are kept outside the vault, so that sync cannot deliver one, in one file Obsidian reads too ([where](#where-vaultore-keeps-things)).
-- A note runs once at a time, whether Obsidian, `vaultore run` or `vaultore agent` starts it: a
-  second run is refused and told who has the note
-  ([one run per note](specs/ore-implementation.md)). This holds for one account on one
-  computer ([several computers](#several-computers-one-synced-vault)).
-- Scheduled runs, missed runs and "Late after" work as in Obsidian
-  ([Scheduling](#scheduling)).
-- `vaultore schedules export` writes the manifest that hands scheduled workflows to CronAI
-  ([handover spec](specs/cronai-handover-spec.md)).
-
-More in [docs/interoperability.md](docs/interoperability.md).
-
-## Where VaultOre keeps things
-
-| Where | What | Written by |
-|---|---|---|
-| **In the vault** | | |
-| `.obsidian/plugins/vaultore/` | The plugin; `data.json` holds its settings | Obsidian, the plugin |
-| `_vaultore/` (the output folder setting) | `runs/<workflow>/<run id>/`: each run's record, each cell's JSON and Markdown; `runs/<workflow>/index.json` | both runners |
-| Your workflow notes | The `ore-output` callout under each cell that ran | both runners |
-| Wherever a workflow writes | What its cells write with `vault.write` or into the mounted vault | your workflows |
-| `.vaultore/` | Created by every run that may read the vault, so a cell cannot plant it; `config.json` holds the CLI's settings | both runners |
-| **Outside the vault**, per account (`~/.config/vaultore/`; `%APPDATA%\vaultore\` on Windows) | | |
-| `locks/` | One lock file per running note, removed when the run ends | both runners |
-| `slots/` | What each scheduled occurrence came to, and missed runs; 30 days at most | both runners |
-| `settings.json` | "Late after", for your account on this computer | both runners |
-| `answers.json` and `.lock` | Your answers to notes' permission requests, for runs you start, per vault and note, with the content they were given for | both runners, while they share answers (the default) |
-| `answers-obsidian.json`, `answers-cli.json` and `.lock` | The same, each runner's own, when you chose not to share them | each runner |
-| `schedules.json` and `.lock` | **Run scheduled workflows**, and each approved note with who runs it, per vault | both runners |
-| `schedules.json.imports.json` | Which `approvals.json` of an earlier version was copied in, with its SHA-256, so it is copied once | both runners |
-| `agents/` | One lock per vault while `vaultore agent` runs it, which Obsidian reads to say whether it does | the agent |
-| **Elsewhere** | | |
-| Obsidian's secret storage | The API keys you stored there; VaultOre only reads them | you |
-| Your container engine | The images cells ran in (`oven/bun:1-alpine`, and any `runtime.image` a note names) | your engine |
-
-All of it is found from your account's home directory, not from `$HOME` or `$XDG_CONFIG_HOME`, so that no environment can separate the two runners; nothing moves it. The agent's approvals of earlier versions (`approvals.json`, also in `$XDG_CONFIG_HOME/vaultore` when that was set) are copied into `schedules.json` once, as notes the agent runs, by whichever runner starts first; the old file is left as it was and no longer read, and a change to it afterwards is reported, not copied.
-
-## Upgrading
-
-Each release's notes, and the [changelog](CHANGELOG.md), say under **Breaking changes** and
-**Upgrading** what a release asks of you. Update the plugin and the CLI together where you use both: they read each other's
-files in `~/.config/vaultore/`. An older runner treats a scheduled occurrence it cannot read as
-taken, so it never runs one twice, but it may not show it; versioned formats and a warning about
-a newer runner are planned ([#278](https://github.com/cronai-labs/vaultore/issues/278)).
-
-The CLI is updated with `npm install -g @cronai/vaultore@latest`; built from source, with
-`git pull`, `bun install` and `bun run build`.
-
-## Uninstalling
-
-**Uninstall** in **Settings → Community plugins** removes `.obsidian/plugins/vaultore/` with
-the plugin's settings; disabling it only stops it. Its scheduling approvals and your permission answers are in
-`~/.config/vaultore/` (step 4). What stays, to remove by hand
-if you want it gone:
-
-1. **The output folder** (`_vaultore/` by default) in each vault: your run records. Keep it if
-   you need them.
-2. **The result callouts** in your workflow notes: they are part of the notes. Delete them in
-   the notes, or keep them.
-3. **`.vaultore/`** in each vault: the CLI's settings.
-4. **`~/.config/vaultore/`** (`%APPDATA%\vaultore\` on Windows): shared by the plugin and the
-   CLI, so remove it once you use neither, after stopping `vaultore agent`. With
-   `XDG_CONFIG_HOME` set, also an old `approvals.json` in `$XDG_CONFIG_HOME/vaultore` that VaultOre no longer reads.
-5. **API keys** you stored in Obsidian's secret storage for VaultOre.
-6. **Container images** VaultOre ran, if nothing else uses them: `docker image rm
-   oven/bun:1-alpine`, or your engine's equivalent.
-
-The CLI is removed with `npm uninstall -g @cronai/vaultore`, or, built from source, with its
-checkout. A command that lists and removes all of this:
-[#275](https://github.com/cronai-labs/vaultore/issues/275).
+Every command and option, its settings, the agent that runs scheduled notes, and building it
+from a checkout: [docs/cli.md](docs/cli.md). Where it keeps its state, upgrading and
+uninstalling it: [docs/state.md](docs/state.md).
 
 ## Documentation
 
+- [The Obsidian plugin](docs/plugin.md): commands, cells, settings
+- [Scheduling](docs/scheduling.md): running notes on a schedule, in Obsidian or with the agent
+- [The command-line runner](docs/cli.md): every command and option, settings, the agent
+- [What VaultOre keeps](docs/state.md): its files in and outside the vault, upgrading, uninstalling
 - [Ore specification](https://github.com/cronai-labs/ore-spec): the format itself
 - [Ore implementation](specs/ore-implementation.md): what VaultOre decides and adds on top of the format
 - [Permissions spec](specs/permissions-spec.md): permissions, mounts, stored decisions

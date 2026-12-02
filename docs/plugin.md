@@ -1,0 +1,49 @@
+# The Obsidian plugin
+
+How to use VaultOre in Obsidian: its commands, the cells a workflow note holds, and its settings. Scheduling notes: [scheduling.md](scheduling.md). The command-line runner: [cli.md](cli.md).
+
+## Commands
+
+Offered only on workflow notes (frontmatter `ore: true`). No hotkeys are set; assign them under
+**Settings → Hotkeys**.
+
+| Command | What it does |
+|---------|--------------|
+| **Run all cells** | Runs every cell of the note, in dependency order |
+| **Run cell** | Runs the cell under the cursor and the cells it depends on |
+| **Run cell only (skip dependencies)** | Runs the cell under the cursor, with its dependencies' last outputs |
+| **Forget permission answers for this note** | Forgets your answers to the note's `ask` permissions, so that the next run asks again (CLI: `vaultore permissions forget`) |
+
+## Cells
+
+| Cell | Runs | Notes |
+|------|------|-------|
+| ` ```ore:ts ` | TypeScript on Bun, in a container | The last expression is the output. `cell("id")` reads another cell's output; `vault.read`, `vault.write`, `vault.exists`, `vault.mkdirp` work on notes; `vault.write` is applied after the cell, only if the notes it read are unchanged |
+| ` ```ore:shell ` | `sh` in a container | stdout is the output |
+| ` ```ore:ai ` | One request to your AI provider | `{{cellId}}` inserts an output, `{{note:Path/To/Note.md}}` a note. Needs `network: allow` |
+
+Both container cells use the workflow's `runtime.image` (default `oven/bun:1-alpine`). The
+[Ore specification](https://github.com/cronai-labs/ore-spec) defines the format, including
+cell attributes (`depends`, `timeout`, `model`, `temperature`, `maxTokens`) and the output
+files; [VaultOre's implementation](../specs/ore-implementation.md) adds what VaultOre decides on
+top of it.
+
+## Settings
+
+| Setting | Default | |
+|---------|---------|---|
+| Default provider | OpenAI | OpenAI or Anthropic, for every `ore:ai` cell |
+| Default model | `gpt-5-mini` | Used when a cell sets no `model=`. Clearing the field sets the current provider's default (`claude-haiku-5-5` for Anthropic); switching the provider does the same while the field holds the old provider's default |
+| Temperature | provider default | 0 to 2 |
+| Max tokens | 800 | A number above 0 |
+| AI request timeout | 120 seconds | A number of seconds above 0 |
+| Default runtime engine | Docker | A workflow's `runtime.engine` overrides it |
+| Output folder | `_vaultore` | Where run outputs are written |
+| Share permission answers with vaultore | on | Whether an answer to a note's permission request, given in Obsidian or with `vaultore run`, counts in both; off, each keeps its own. One value for your account on this computer (`vaultore permissions share`) |
+| OpenAI API key, Anthropic API key | none | The name of a secret in Obsidian's secret storage |
+| Scheduled-run history | 30 days | How long what each scheduled run came to is kept, 0 to 30 days; 0 keeps each for a day only |
+| Late after | 2 minutes | How late a scheduled run may start and still run, 2 to 60 minutes; later, it is listed under "Missed runs". One value for your account on this computer, shared with `vaultore agent`, not stored in the vault |
+| Run scheduled workflows | off | See [Scheduling](scheduling.md) |
+
+A number field left blank takes its default; a value out of range is refused, and the field
+says what it takes.
