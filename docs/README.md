@@ -68,8 +68,8 @@ docs/
 ├── decisions/                # decision records, each with a re-check date
 ├── design/                   # designs of what is not built
 ├── internals/                # how the code works, below the map in ARCHITECTURE.md
+├── README.md                 # this file
 ├── cli.md                    # the command-line runner
-├── index.md                  # this file
 ├── interoperability.md
 ├── plugin.md                 # the Obsidian plugin
 ├── quickstart-plugin-dev.md

@@ -40,7 +40,7 @@ vaultore/
 │                            # schedules.ts, scan.ts, args.ts
 ├── fixtures/canonical/      # workflow notes that are also acceptance tests
 ├── specs/                   # what VaultOre does: one spec per topic
-├── docs/                    # guides, internals, designs, decisions, roadmap (docs/index.md)
+├── docs/                    # guides, internals, designs, decisions, roadmap (docs/README.md)
 ├── scripts/                 # release, changelog, packaging and CI helpers, with their tests
 ├── containers/              # Dockerfiles nothing builds yet (docs/internals/container-images.md)
 ├── .github/                 # policy.yml and code.yml (the two required checks), release.yml
