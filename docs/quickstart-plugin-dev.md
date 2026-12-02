@@ -198,5 +198,5 @@ developer console, prefixed `[VaultOre]`.
 | Fixture parse tests | `bun run test:canonical` |
 
 Questions: [GitHub Issues](https://github.com/cronai-labs/vaultore/issues). More docs:
-[index](index.md). **Ready to build?** Start with the [Architecture Guide](../ARCHITECTURE.md);
+[index](README.md). **Ready to build?** Start with the [Architecture Guide](../ARCHITECTURE.md);
 the [roadmap](roadmap.md) says what is planned.

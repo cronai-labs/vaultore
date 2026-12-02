@@ -211,7 +211,7 @@ uninstalling it: [docs/state.md](docs/state.md).
 - [Sandbox spec](specs/sandbox-spec.md): container engines and hardening
 - [Schedule record spec](specs/schedule-record-spec.md): one run per scheduled occurrence, missed runs
 - [Roadmap](docs/roadmap.md): what exists, what is next
-- [All documentation](docs/index.md)
+- [All documentation](docs/README.md)
 
 ## Contributing
 
