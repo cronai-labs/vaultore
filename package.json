@@ -1,6 +1,6 @@
 {
 	"name": "vaultore",
-	"version": "0.5.3",
+	"version": "0.5.4",
 	"private": true,
 	"description": "A Markdown-native AI workflow engine for Obsidian",
 	"workspaces": [

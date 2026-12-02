@@ -5,6 +5,26 @@ All notable changes to VaultOre will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.4] - 2026-12-02
+
+### Upgrading
+
+- **executor:** vault.mkdirp in a TS cell now fails the cell when the folder cannot be created, where it used to carry on silently; a new folder at the vault's top level is created after the cell.
+
+### Bug Fixes
+
+- **cli:** The npm package has a README ([#364](https://github.com/cronai-labs/vaultore/issues/364))
+- **executor:** vault.mkdirp fails when mkdir fails; the host creates a new top-level folder ([#372](https://github.com/cronai-labs/vaultore/issues/372))
+- **release:** The version bump updates the workspace versions in bun.lock ([#378](https://github.com/cronai-labs/vaultore/issues/378))
+- **release:** The changelog keeps an identifier at the start of a line as written ([#380](https://github.com/cronai-labs/vaultore/issues/380))
+- **executor:** A TS cell's error starts with its message, not the runtime's source lines ([#381](https://github.com/cronai-labs/vaultore/issues/381))
+
+### Dependencies
+
+- **deps:** Cross-spawn 7.1.2, for GHSA-ghv9-86vm-4v8m ([#376](https://github.com/cronai-labs/vaultore/issues/376))
+- **deps:** Bump cron-parser from 5.10.6 to 5.10.7 in the production-dependencies group across 1 directory ([#368](https://github.com/cronai-labs/vaultore/issues/368))
+- **deps-dev:** Bump the dev-dependencies group across 1 directory with 6 updates ([#377](https://github.com/cronai-labs/vaultore/issues/377))
+
 ## [0.5.3] - 2026-11-30
 
 ### Upgrading
@@ -26,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 
-- **obsidian:** Main.js carries the licence notices of the packages it bundles ([#352](https://github.com/cronai-labs/vaultore/issues/352))
+- **obsidian:** main.js carries the licence notices of the packages it bundles ([#352](https://github.com/cronai-labs/vaultore/issues/352))
 
 ## [0.5.0] - 2026-11-27
 
@@ -117,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **parser:** Refuse invalid timeouts, cycles and colliding ids; match output ids exactly ([#214](https://github.com/cronai-labs/vaultore/issues/214))
 - **cli:** Read --config-dir <name> and refuse unknown flags ([#217](https://github.com/cronai-labs/vaultore/issues/217))
 - **parser:** A note cannot switch off its time, memory or CPU limit ([#225](https://github.com/cronai-labs/vaultore/issues/225))
-- **executor:** Cell() answers only for real outputs, and an unknown target cell is an error ([#226](https://github.com/cronai-labs/vaultore/issues/226))
+- **executor:** cell() answers only for real outputs, and an unknown target cell is an error ([#226](https://github.com/cronai-labs/vaultore/issues/226))
 - **parser:** Cell ids follow Ore 0.2: form, reserved names and letter case ([#230](https://github.com/cronai-labs/vaultore/issues/230))
 
 ### Dependencies
