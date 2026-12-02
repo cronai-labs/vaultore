@@ -2,7 +2,7 @@
 
 > **Status:** Exploration. Nothing in this document is built; the APIs below are proposals.  
 > **Goal:** Improve AI quality using local, permissioned context  
-> **Roadmap:** [under consideration](roadmap.md#under-consideration)
+> **Roadmap:** [under consideration](../roadmap.md#under-consideration)
 
 VaultOre should provide **local intelligence** that helps AI cells answer with higher accuracy and lower hallucination risk. The core idea is a vault-local retrieval system (RAG) that can be used by workflows without sending unnecessary data to external providers.
 
@@ -76,7 +76,7 @@ So users can inspect and audit what the model saw.
 
 - Retrieval **uses local data only** by default
 - Sending retrieved text to an AI provider stays under the existing `network` and `vaultRead`
-  permissions ([permissions spec](../specs/permissions-spec.md))
+  permissions ([permissions spec](../../specs/permissions-spec.md))
 - Workflows can opt‑out of retrieval entirely
 - All retrieved snippets are visible in the note/output
 

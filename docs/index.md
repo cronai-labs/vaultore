@@ -22,10 +22,9 @@ documents link to it.
 | [Ore specification](https://github.com/cronai-labs/ore-spec) | The Ore format itself, independent of VaultOre (separate repository) |
 | [Ore implementation](../specs/ore-implementation.md) | What VaultOre decides and adds on top of the format: code symbols, error texts, settings, providers, output files, artifacts |
 | [Permissions spec](../specs/permissions-spec.md) | Permissions, their defaults, the vault mounts, stored decisions |
-| [Sandbox spec](../specs/sandbox-spec.md) | Container engines and hardening today; a container-free tier proposed |
+| [Sandbox spec](../specs/sandbox-spec.md) | Container engines and hardening |
 | [Schedule record spec](../specs/schedule-record-spec.md) | How each scheduled run happens at most once in either runner, missed runs, the shared late threshold |
 | [CronAI handover spec](../specs/cronai-handover-spec.md) | The schedule manifest `vaultore schedules export` writes |
-| [Go cell spec](../specs/go-cell-spec.md) | `ore:go` cells: a design, not built |
 
 ## Guides
 
@@ -49,7 +48,10 @@ documents link to it.
 | Document | Covers |
 |----------|--------|
 | [Roadmap](roadmap.md) | What exists, what is next, what is under consideration |
-| [Local intelligence](local-intelligence.md) | An exploration of local retrieval for AI cells; nothing of it is built |
+| [Local intelligence](design/local-intelligence.md) | An exploration of local retrieval for AI cells; nothing of it is built |
+| [Go cells](design/go-cells.md) | `ore:go` cells: a design, not built |
+| [Sandbox tiers](design/sandbox-tiers.md) | Running cells without a container engine (WASM, WASI): a design, not built |
+| [CronAI cloud execution](design/cronai-cloud-execution.md) | How CronAI would run handed-over notes, ownership, permissions in the cloud: a design, not built |
 | [Parallel execution](design/parallel-execution.md) | The constraints running cells at the same time has to meet; not built |
 
 ## Decisions
@@ -69,7 +71,6 @@ docs/
 ├── cli.md                    # the command-line runner
 ├── index.md                  # this file
 ├── interoperability.md
-├── local-intelligence.md
 ├── plugin.md                 # the Obsidian plugin
 ├── quickstart-plugin-dev.md
 ├── roadmap.md
@@ -79,7 +80,6 @@ docs/
 
 specs/
 ├── cronai-handover-spec.md
-├── go-cell-spec.md
 ├── ore-implementation.md
 ├── permissions-spec.md
 ├── sandbox-spec.md
