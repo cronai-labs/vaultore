@@ -44,7 +44,7 @@
 		"@vaultore/core": "workspace:*",
 		"eslint": "^9.39.4",
 		"eslint-plugin-obsidianmd": "^0.6.0",
-		"globals": "^17.14.0",
+		"globals": "^17.15.0",
 		"tsup": "^9.0.0",
 		"typescript-eslint": "^8.74.0",
 		"vitest": "^5.1.2"
