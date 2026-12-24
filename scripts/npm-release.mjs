@@ -149,7 +149,7 @@ export async function waitUntilServed({ spec, version, readVersion, readAttestat
 /** The status the registry answers for a version's attestations, where `npm audit signatures` reads them; "no answer" when it gives none. */
 async function attestationStatus(name, version) {
 	try {
-		const url = `https://registry.npmjs.org/-/npm/v1/attestations/${name.replace("/", "%2f")}@${version}`;
+		const url = `https://registry.npmjs.org/-/npm/v1/attestations/${encodeURIComponent(name)}@${version}`;
 		const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
 		await response.body?.cancel();
 		return response.status;
