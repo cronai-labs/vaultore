@@ -1,6 +1,6 @@
 /**
  * Prints the release notes for one version: its section of CHANGELOG.md,
- * without the heading.
+ * without the heading, and a closing line that asks readers how they use VaultOre.
  *
  *   node scripts/release-notes.mjs <version> [changelog]
  *
@@ -75,4 +75,7 @@ if (unfinished.length > 0) {
 	);
 }
 
-process.stdout.write(`${section.join("\n")}\n`);
+const FEEDBACK =
+	'**Tell us how you use VaultOre.** VaultOre collects no usage data, so we only know what you tell us. Write to support@cronai.de: what did you last run, or want to run? How did you do it before? Where did you get stuck? One line is enough, and "I installed it and never ran a note" helps too.';
+
+process.stdout.write(`${section.join("\n")}\n\n${FEEDBACK}\n`);

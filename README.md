@@ -214,6 +214,10 @@ uninstalling it: [docs/state.md](docs/state.md).
 - [Roadmap](docs/roadmap.md): what exists, what is next
 - [All documentation](docs/README.md)
 
+## Feedback
+
+**Tell us how you use VaultOre.** VaultOre collects no usage data, so we only know what you tell us. Write to support@cronai.de: what did you last run, or want to run? How did you do it before? Where did you get stuck? One line is enough, and "I installed it and never ran a note" helps too.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions and the release process, and the

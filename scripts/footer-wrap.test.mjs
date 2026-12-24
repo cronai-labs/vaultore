@@ -172,3 +172,15 @@ test("end to end: #253's note, wrapped and not repaired, stops the release notes
 	assert.match(cut.stderr, /must be able to create that\n/);
 	assert.equal(notes(REWORDED_253).ok, true);
 });
+
+test("the release notes end by asking how VaultOre is used; the changelog does not", (t) => {
+	const { changelog } = changelogFor(t, ["feat(core): another lock (#300)"]);
+	const dir = mkdtempSync(join(tmpdir(), "vaultore-notes-"));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const file = join(dir, "CHANGELOG.md");
+	writeFileSync(file, changelog);
+	const notes = execFileSync("node", [join(scripts, "release-notes.mjs"), "0.2.0", file], { encoding: "utf8" });
+	assert.match(notes, /Another lock/);
+	assert.match(notes.trimEnd().split("\n").at(-1), /^\*\*Tell us how you use VaultOre\.\*\* .*support@cronai\.de/);
+	assert.doesNotMatch(changelog, /support@cronai\.de/);
+});
