@@ -13,6 +13,7 @@ import {
 	parseArgs,
 	publishDecision,
 	supportsTrustedPublishing,
+	waitUntilServed,
 } from "./npm-release.mjs";
 
 describe("publishDecision", () => {
@@ -56,6 +57,55 @@ describe("supportsTrustedPublishing", () => {
 	it("needs npm 11.5.1 or later", () => {
 		for (const v of ["11.5.1", "11.19.0", "12.0.0"]) assert.equal(supportsTrustedPublishing(v), true, v);
 		for (const v of ["11.5.0", "11.4.2", "10.9.2"]) assert.equal(supportsTrustedPublishing(v), false, v);
+	});
+});
+
+describe("waitUntilServed", () => {
+	/** Answers one item per call and repeats the last; counts the waits instead of waiting. */
+	const registry = ({ versions, attestations }) => {
+		const next = (list) => (list.length > 1 ? list.shift() : list[0]);
+		const seen = { waits: 0, attestationReads: 0, said: [] };
+		return {
+			seen,
+			options: {
+				spec: "p@1.0.0",
+				version: "1.0.0",
+				readVersion: () => next(versions),
+				readAttestationStatus: async () => {
+					seen.attestationReads += 1;
+					return next(attestations);
+				},
+				wait: async () => {
+					seen.waits += 1;
+				},
+				log: (line) => seen.said.push(line),
+				attempts: 5,
+			},
+		};
+	};
+
+	it("waits on while the version is served and its attestation is still 404 (#395)", async () => {
+		const { seen, options } = registry({ versions: ["", "1.0.0"], attestations: [404, 404, 200] });
+		await waitUntilServed(options);
+		assert.equal(seen.waits, 3);
+		assert.match(seen.said[0], /version is not served yet/);
+		assert.match(seen.said[1], /attestation is not served yet \(HTTP 404\)/);
+	});
+
+	it("does not wait when both are served, and asks for no attestation before the version", async () => {
+		const both = registry({ versions: ["1.0.0"], attestations: [200] });
+		await waitUntilServed(both.options);
+		assert.equal(both.seen.waits, 0);
+
+		const none = registry({ versions: [""], attestations: [200] });
+		await assert.rejects(waitUntilServed(none.options), /version is not served/);
+		assert.equal(none.seen.attestationReads, 0);
+	});
+
+	it("gives up within one limit for both, naming what is missing", async () => {
+		const { seen, options } = registry({ versions: ["", "", "1.0.0"], attestations: [404] });
+		await assert.rejects(waitUntilServed(options), /p@1\.0\.0.*attestation is not served.*HTTP 404.*Re-run/s);
+		assert.equal(seen.waits, 4);
 	});
 });
 
