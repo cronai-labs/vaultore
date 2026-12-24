@@ -60,9 +60,55 @@ describe("describeEngineFailure", () => {
 			[]
 		);
 
-		expect(message).toContain("your configured default");
+		expect(message).toContain("VaultOre's settings use \"podman\"");
+		// The plugin's setting is preset, so it is no choice of the user's.
+		expect(message).not.toContain("your configured default");
 		expect(message).not.toContain("frontmatter");
 		expect(message).toContain("No container runtime was detected");
+	});
+
+	it("says what to install when no engine was detected", () => {
+		const message = describeEngineFailure(resolveEngine(undefined, "docker"), "spawn docker ENOENT", []);
+
+		expect(message).toContain("Install or start Docker, Podman, Colima (macOS) or Apple container (macOS 26+)");
+		expect(message).toContain("https://github.com/cronai-labs/vaultore#requirements");
+	});
+
+	it("says what else to change when the engine installed is another one", () => {
+		const fromSettings = describeEngineFailure(resolveEngine(undefined, "docker"), "spawn docker ENOENT", []);
+		expect(fromSettings).toContain("If it is not docker, also set the default runtime engine to the one you installed");
+		expect(fromSettings).toContain("Settings → VaultOre → Default runtime engine");
+
+		const fromNote = describeEngineFailure(resolveEngine("docker", undefined), "spawn docker ENOENT", []);
+		expect(fromNote).toContain("If it is not docker, also change \"engine: docker\" in the note to the one you installed");
+		expect(fromNote).not.toContain("Settings →");
+	});
+
+	it("does not send the user to a default engine that does not run either", () => {
+		const other = describeEngineFailure(resolveEngine("docker", "podman"), "not running", ["colima"]);
+		expect(other).toContain("Start docker, or change \"engine: docker\" in the note to \"colima\"");
+		expect(other).not.toContain("Remove \"engine: docker\"");
+
+		const none = describeEngineFailure(resolveEngine("docker", "podman"), "not running", []);
+		expect(none).not.toContain("Remove \"engine: docker\"");
+		expect(none).toContain("Install or start");
+	});
+
+	it("names the setting to change when another engine was detected", () => {
+		const message = describeEngineFailure(resolveEngine(undefined, "docker"), "spawn docker ENOENT", ["podman"]);
+
+		expect(message).toContain("Detected on this machine: podman.");
+		expect(message).toContain("Start docker, or set the default runtime engine to \"podman\"");
+		expect(message).toContain("Settings → VaultOre → Default runtime engine");
+		expect(message).toContain("runtimeEngine in .vaultore/config.json");
+		expect(message).not.toContain("Install");
+	});
+
+	it("points at the note, not the settings, when the note chose the engine", () => {
+		const message = describeEngineFailure(resolveEngine("docker", undefined), "not running", ["podman"]);
+
+		expect(message).toContain("Start docker, or change \"engine: docker\" in the note to \"podman\"");
+		expect(message).not.toContain("Settings →");
 	});
 
 	it("omits the default clause when the note and the setting agree", () => {

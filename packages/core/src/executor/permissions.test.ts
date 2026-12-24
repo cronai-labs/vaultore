@@ -18,7 +18,7 @@ vi.mock("../runtime", () => ({
 	execContainer: vi.fn(),
 }));
 
-import { execContainer } from "../runtime";
+import { detectRuntimes, execContainer } from "../runtime";
 import { memoryRunLocks } from "../testing/run-locks";
 import { mirrorToDisk } from "../testing/disk-mirror";
 import { answersStore } from "../settings/answers";
@@ -801,6 +801,61 @@ describe("cell timeouts (#113)", () => {
 			const indexPath = Object.keys(files).find((path) => path.endsWith("/index.json"));
 			const index = JSON.parse(files[indexPath!] as string) as { runs: Array<{ status: string }> };
 			expect(index.runs.at(-1)?.status).toBe("error");
+		});
+
+		// The engine downloads a missing image inside the cell's time limit, so
+		// a first run on a slow line timed out without saying why.
+		for (const [engine, stderr] of [
+			["docker", "Unable to find image 'oven/bun:1-alpine' locally\n1-alpine: Pulling from oven/bun\n"],
+			["podman", "Resolved \"oven/bun\" as an alias\nTrying to pull docker.io/oven/bun:1-alpine...\n"],
+		] as const) {
+			it(`${type}: says that the time included ${engine} downloading the image`, async () => {
+				vi.mocked(detectRuntimes).mockResolvedValueOnce({ preferred: engine, available: [engine], errors: new Map() });
+				vi.mocked(execContainer).mockResolvedValue({
+					exitCode: 1,
+					stdout: "",
+					stderr,
+					duration: 2000,
+					timedOut: true,
+				});
+				const { workflow } = await run(
+					note(`  network: deny\nruntime:\n  engine: ${engine}`, `\`\`\`ore:${type} id=slow timeout=2\nsleep 60\n\`\`\``)
+				);
+
+				const error = workflow.outputs.get("slow")?.meta.error;
+				expect(error).toContain(`${type} cell timed out after 2s`);
+				expect(error).toContain("That time included downloading the image oven/bun:1-alpine");
+				expect(error).toContain(`${engine} pull oven/bun:1-alpine`);
+			});
+		}
+
+		it(`${type}: knows the image by the short name Docker prints`, async () => {
+			vi.mocked(execContainer).mockResolvedValue({
+				exitCode: 1,
+				stdout: "",
+				stderr: "Unable to find image 'alpine:3.20' locally\n",
+				duration: 2000,
+				timedOut: true,
+			});
+			const { workflow } = await run(
+				note("  network: deny\nruntime:\n  image: docker.io/library/alpine:3.20", `\`\`\`ore:${type} id=slow timeout=2\nsleep 60\n\`\`\``)
+			);
+			expect(workflow.outputs.get("slow")?.meta.error).toContain("docker pull docker.io/library/alpine:3.20");
+		});
+
+		it(`${type}: does not take the cell's own words for a download`, async () => {
+			vi.mocked(execContainer).mockResolvedValue({
+				exitCode: 1,
+				stdout: "",
+				stderr: "Trying to pull data from oven/bun:1-alpine cache...\nUnable to find image in the note\n" +
+					"Unable to find image 'oven/bun:1-alpine-extra' locally\nTrying to pull example.org/other/oven/bun:1-alpine...\n",
+				duration: 2000,
+				timedOut: true,
+			});
+			const { workflow } = await run(
+				note("  network: deny", `\`\`\`ore:${type} id=slow timeout=2\nsleep 60\n\`\`\``)
+			);
+			expect(workflow.outputs.get("slow")?.meta.error).toBe(`${type} cell timed out after 2s`);
 		});
 	}
 });

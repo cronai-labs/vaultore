@@ -17,7 +17,8 @@ open format with its own [specification](https://github.com/cronai-labs/ore-spec
 
 ## Example
 
-Create a note with this content:
+In Obsidian, open the command palette and run **VaultOre: Create example note**, or create a
+note with this content:
 
 ````markdown
 ---

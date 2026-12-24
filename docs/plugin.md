@@ -4,11 +4,12 @@ How to use VaultOre in Obsidian: its commands, the cells a workflow note holds, 
 
 ## Commands
 
-Offered only on workflow notes (frontmatter `ore: true`). No hotkeys are set; assign them under
-**Settings → Hotkeys**.
+All but the first are offered only on workflow notes (frontmatter `ore: true`). No hotkeys are
+set; assign them under **Settings → Hotkeys**.
 
 | Command | What it does |
 |---------|--------------|
+| **Create example note** | Creates `VaultOre example.md` where your new notes go and opens it; opens the existing one if there is one. Also a button at the top of the settings |
 | **Run all cells** | Runs every cell of the note, in dependency order |
 | **Run cell** | Runs the cell under the cursor and the cells it depends on |
 | **Run cell only (skip dependencies)** | Runs the cell under the cursor, with its dependencies' last outputs |
@@ -47,3 +48,22 @@ top of it.
 
 A number field left blank takes its default; a value out of range is refused, and the field
 says what it takes.
+
+## When a run fails
+
+**`Container runtime "docker" is not available: …`**
+No cell ran, because the container engine did not answer. The message says whether the note or
+the settings chose the engine, which engines were detected, and what to do next. After a run you
+started yourself it stays until you dismiss it.
+
+**`ts cell timed out after 60s`, on a first run**
+The engine downloads the image (`oven/bun:1-alpine`, about 80 MB, or the workflow's
+`runtime.image`) when a cell first needs it, and that time counts towards the cell's limit. With
+Docker, Colima and Podman the message says when this happened. Download the image first, for
+example with `docker pull oven/bun:1-alpine`, then run the note again.
+
+**`No secret selected for "OpenAI API key"`** (or Anthropic)
+Select a secret under **Settings → VaultOre → API keys**. Only `ore:ai` cells need one.
+
+**`AI cells require network permission`**
+Add `network: allow` under `permissions:` in the note's frontmatter, after reading what the note sends.

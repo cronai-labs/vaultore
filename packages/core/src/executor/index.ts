@@ -889,22 +889,46 @@ export function describeEngineFailure(
   if (choice.source === "workflow") {
     lines.push(`This workflow's frontmatter requests "${choice.engine}".`);
     if (choice.configuredDefault) {
-      lines.push(
-        `Your configured default is "${choice.configuredDefault}", but frontmatter takes precedence.`,
-        `Remove "engine: ${choice.engine}" from the note to use your default, or start ${choice.engine}.`
-      );
+      lines.push(`Your configured default is "${choice.configuredDefault}", but frontmatter takes precedence.`);
     }
   } else if (choice.source === "setting") {
-    lines.push(`"${choice.engine}" is your configured default in VaultOre settings.`);
+    // Not "your default": the plugin's setting is preset to Docker.
+    lines.push(`VaultOre's settings use "${choice.engine}".`);
   }
 
-  lines.push(
-    available.length > 0
-      ? `Detected on this machine: ${available.join(", ")}.`
-      : "No container runtime was detected on this machine."
-  );
+  // What to do next, for someone who may be running their first note. Only an
+  // engine that was detected is offered as one to use now.
+  const switchTo = (engine: string) =>
+    choice.source === "workflow"
+      ? `change "engine: ${choice.engine}" in the note to ${engine}`
+      : `set the default runtime engine to ${engine} (in Obsidian under Settings → VaultOre → ` +
+        "Default runtime engine, for the CLI as runtimeEngine in .vaultore/config.json)";
+  const [detected] = available;
+  if (detected === undefined) {
+    lines.push(
+      "No container runtime was detected on this machine.",
+      "Install or start Docker, Podman, Colima (macOS) or Apple container (macOS 26+), then run the note again.",
+      `If it is not ${choice.engine}, also ${switchTo("the one you installed")}.`,
+      "What VaultOre needs: https://github.com/cronai-labs/vaultore#requirements"
+    );
+  } else {
+    lines.push(`Detected on this machine: ${available.join(", ")}.`);
+    if (choice.configuredDefault && available.includes(choice.configuredDefault)) {
+      lines.push(`Remove "engine: ${choice.engine}" from the note to use your default, or start ${choice.engine}.`);
+    } else {
+      lines.push(`Start ${choice.engine}, or ${switchTo(`"${detected}"`)}.`);
+    }
+  }
 
   return lines.join("\n");
+}
+
+/** The engine a run needs does not answer, so no cell ran. */
+export class EngineUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "EngineUnavailableError";
+  }
 }
 
 async function ensureRuntimeAvailable(choice: EngineChoice, timers: Timers): Promise<void> {
@@ -912,7 +936,7 @@ async function ensureRuntimeAvailable(choice: EngineChoice, timers: Timers): Pro
   if (detection.available.includes(choice.engine)) return;
 
   const detail = detection.errors.get(choice.engine) ?? "runtime not available";
-  throw new Error(describeEngineFailure(choice, detail, detection.available));
+  throw new EngineUnavailableError(describeEngineFailure(choice, detail, detection.available));
 }
 
 export function orderCells(cells: Cell[]): Cell[] {
@@ -998,10 +1022,43 @@ function filterCellsForTarget(
 
 /** A container cell ran past its timeout; its output gets status "timeout". */
 class CellTimeoutError extends Error {
-  constructor(type: "ts" | "shell", timeoutMs: number | undefined) {
-    super(`${type} cell timed out after ${(timeoutMs ?? 0) / 1000}s`);
+  constructor(type: "ts" | "shell", timeoutMs: number | undefined, engine: RuntimeEngine, image: string, stderr: string) {
+    super(
+      `${type} cell timed out after ${(timeoutMs ?? 0) / 1000}s` +
+        (downloadedImage(stderr, image)
+          ? `. That time included downloading the image ${image}, which only a first run needs. ` +
+            `Download it with "${pullCommand(engine)} ${image}", then run the note again.`
+          : "")
+    );
     this.name = "CellTimeoutError";
   }
+}
+
+/**
+ * Whether `run` downloaded the image, from the line Docker (also under Colima)
+ * or Podman prints then. The whole line must match and name this image, since
+ * the cell's own stderr is in the same text. Docker prints a Docker Hub image
+ * by its short name; Podman puts the registry it found a short name in first.
+ */
+function downloadedImage(stderr: string, image: string): boolean {
+  const name = shortImageName(image);
+  return stderr.split(/\r?\n/).some((line) => {
+    const missing = /^Unable to find image '(\S+)' locally$/.exec(line)?.[1];
+    if (missing) return shortImageName(missing) === name;
+    const pulled = /^Trying to pull (\S+)\.\.\.$/.exec(line)?.[1];
+    return pulled !== undefined && (shortImageName(pulled) === name || shortImageName(pulled.replace(/^[^/]+\//, "")) === name);
+  });
+}
+
+/** Without Docker Hub's registry, and with the tag an image without one gets. */
+function shortImageName(image: string): string {
+  const name = image.replace(/^docker\.io\/(library\/)?/, "");
+  return /[:@][^/]*$/.test(name) ? name : `${name}:latest`;
+}
+
+function pullCommand(engine: RuntimeEngine): string {
+  if (engine === "apple") return "container image pull";
+  return engine === "podman" ? "podman pull" : "docker pull";
 }
 
 function buildOutput(
@@ -1991,7 +2048,7 @@ async function executeTypeScriptCell(
 
   const result = await execContainer(platform.timers, runtime.engine, containerOpts);
   if (result.timedOut) {
-    throw new CellTimeoutError("ts", containerOpts.timeout);
+    throw new CellTimeoutError("ts", containerOpts.timeout, runtime.engine, runtime.image, result.stderr);
   }
   if (result.exitCode !== 0) {
     throw new Error(tsCellError(result.stderr, frame, result.exitCode));
@@ -2035,7 +2092,7 @@ async function executeShellCell(
 
   const result = await execContainer(platform.timers, runtime.engine, containerOpts);
   if (result.timedOut) {
-    throw new CellTimeoutError("shell", containerOpts.timeout);
+    throw new CellTimeoutError("shell", containerOpts.timeout, runtime.engine, runtime.image, result.stderr);
   }
   if (result.exitCode !== 0) {
     throw new Error(result.stderr.trim() || `shell cell failed: exit ${result.exitCode}`);
