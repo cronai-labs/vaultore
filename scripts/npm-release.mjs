@@ -126,19 +126,52 @@ function publish(tarball, apply) {
 	process.stdout.write(npm(args).out);
 }
 
-/** npm processes a version before serving it: 0.5.2 took about five minutes, so this waits up to ten. */
+/**
+ * Waits until npm serves the version and its attestation. npm processes a
+ * version before serving it, and serves its attestation later still (#395);
+ * `npm audit signatures` fails while the attestation is missing. One limit
+ * covers both.
+ */
+export async function waitUntilServed({ spec, version, readVersion, readAttestationStatus, wait, log = console.log, attempts = 60 }) {
+	for (let attempt = 1; ; attempt += 1) {
+		let missing = "version is not served yet";
+		if (readVersion() === version) {
+			const status = await readAttestationStatus();
+			if (status === 200) return;
+			missing = `attestation is not served yet (HTTP ${status})`;
+		}
+		if (attempt === attempts) throw new Error(`${spec}: the ${missing} after ${attempts} attempts. Re-run this step once npm serves it.`);
+		log(`${spec}: the ${missing} (attempt ${attempt} of ${attempts}); trying again.`);
+		await wait();
+	}
+}
+
+/** The status the registry answers for a version's attestations, where `npm audit signatures` reads them; "no answer" when it gives none. */
+async function attestationStatus(name, version) {
+	try {
+		const url = `https://registry.npmjs.org/-/npm/v1/attestations/${encodeURIComponent(name)}@${version}`;
+		const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+		await response.body?.cancel();
+		return response.status;
+	} catch {
+		return "no answer";
+	}
+}
+
+/** 0.5.2 took about five minutes to be served, so this waits about ten. */
 async function verify(tarball) {
 	const { name, version } = manifestOf(tarball);
 	const spec = `${name}@${version}`;
-	let served = "";
-	for (let attempt = 1; attempt <= 60; attempt += 1) {
-		const view = npm(["view", spec, "version"], { failOk: true, env: ANONYMOUS });
-		served = view.ok ? view.out.trim() : "";
-		if (served === version) break;
-		console.log(`${spec} is not served yet (attempt ${attempt} of 60); retrying in 10 s.`);
-		await new Promise((done) => setTimeout(done, 10_000));
-	}
-	if (served !== version) throw new Error(`npm does not serve ${spec} ten minutes after publishing. Re-run this step once it does.`);
+	await waitUntilServed({
+		spec,
+		version,
+		readVersion: () => {
+			const view = npm(["view", spec, "version"], { failOk: true, env: ANONYMOUS });
+			return view.ok ? view.out.trim() : "";
+		},
+		readAttestationStatus: () => attestationStatus(name, version),
+		wait: () => new Promise((done) => setTimeout(done, 10_000)),
+	});
 	if (publishedIntegrity(spec) !== integrityOf(readFileSync(tarball))) throw new Error(`npm serves another tarball for ${spec} than this build's`);
 	const predicate = npm(["view", spec, "dist.attestations.provenance.predicateType"], { env: ANONYMOUS }).out.trim();
 	if (!predicate) throw new Error(`${spec} has no provenance attestation`);
