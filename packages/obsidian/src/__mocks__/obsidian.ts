@@ -43,7 +43,12 @@ export class Plugin {
     },
     workspace: {
       getActiveFile: () => null,
+      getLeaf: () => ({ openFile: async () => {} }),
       onLayoutReady: (cb: () => void) => cb(),
+    },
+    fileManager: {
+      // The vault's root, Obsidian's default place for a new note.
+      getNewFileParent: () => ({ path: "/" }),
     },
     metadataCache: {
       getFileCache: () => null,
@@ -345,10 +350,13 @@ export class Modal {
 export class Notice {
   // Every message shown, in order, so tests can assert on user-facing notices.
   static shown: string[] = [];
+  /** The messages of those that stay until dismissed (duration 0). */
+  static sticky: string[] = [];
   message: string;
-  constructor(message: string, _timeout?: number) {
+  constructor(message: string, timeout?: number) {
     this.message = message;
     Notice.shown.push(message);
+    if (timeout === 0) Notice.sticky.push(message);
   }
   setMessage(message: string) {
     this.message = message;

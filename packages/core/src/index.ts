@@ -101,6 +101,7 @@ export {
 
 export {
   WorkflowExecutor,
+  EngineUnavailableError,
   DEFAULT_CONFIG_DIR,
   NoteChangedError,
   UnattendedRunRefusedError,

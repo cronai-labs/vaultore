@@ -14,6 +14,7 @@ import type { SettingDefinition, SettingDefinitionItem, SettingGroupItem } from 
 import {
   DEFAULT_MODELS,
   DEFAULT_PROVIDER,
+  EngineUnavailableError,
   RunLockHeldError,
   MissedSlotError,
   SlotTakenError,
@@ -750,6 +751,14 @@ export default class VaultOrePlugin extends Plugin {
       },
     });
 
+    // Offered everywhere: right after an install no note is a workflow yet, and
+    // the commands above stay hidden.
+    this.addCommand({
+      id: "create-example-note",
+      name: "Create example note",
+      callback: () => void this.createExampleNote(),
+    });
+
     this.settingsTab = new VaultOreSettingsTab(this.app, this);
     this.addSettingTab(this.settingsTab);
 
@@ -1090,6 +1099,19 @@ export default class VaultOrePlugin extends Plugin {
     this.scheduler.lateAfterMs = lateAfterMs(this.lateAfterMinutes);
   }
 
+  /** Opens the example workflow note, creating it where new notes go if there is none. */
+  async createExampleNote(): Promise<void> {
+    try {
+      const folder = this.app.fileManager.getNewFileParent(this.app.workspace.getActiveFile()?.path ?? "").path;
+      const path = folder === "/" ? EXAMPLE_NOTE_NAME : `${folder}/${EXAMPLE_NOTE_NAME}`;
+      const existing = this.app.vault.getAbstractFileByPath(path);
+      const file = existing instanceof TFile ? existing : await this.app.vault.create(path, EXAMPLE_NOTE);
+      await this.app.workspace.getLeaf(false).openFile(file);
+    } catch (err) {
+      new Notice(`VaultOre: could not create the example note. ${errorMessage(err)}`);
+    }
+  }
+
   // Command checks run synchronously on every palette open, so they read the
   // metadata cache's parsed frontmatter rather than the note's text.
   private isWorkflowNote(file: TFile | null): file is TFile {
@@ -1178,7 +1200,7 @@ export default class VaultOrePlugin extends Plugin {
       // read): its gap is finished as failed, not left taken. Finishing again
       // after the executor did changes nothing.
       await slotClaim?.finish({ result: "failed", reason: errorMessage(err) }).catch(() => undefined);
-      new Notice(runFailureNotice(err));
+      showRunFailure(err, scheduled === undefined);
     } finally {
       // The notice is only created once the read succeeds, so it may not exist.
       startNotice?.hide();
@@ -1631,7 +1653,7 @@ export default class VaultOrePlugin extends Plugin {
       new Notice(`VaultOre: ${describeRun(`Cell ${cell.attributes.id}`, summarizeRun(workflow.cells, workflow.outputs, ran))}`);
     } catch (err) {
       startNotice.hide();
-      new Notice(runFailureNotice(err));
+      showRunFailure(err, true);
     } finally {
       this.runningWorkflows.delete(file.path);
     }
@@ -1647,6 +1669,43 @@ function runFailureNotice(err: unknown): string {
     ? `VaultOre: ${err.message}`
     : `VaultOre error: ${errorMessage(err)}`;
 }
+
+/**
+ * A missing engine takes a few steps to fix, so its notice stays until
+ * dismissed, but only for a run started by hand: a schedule would add one per
+ * slot while the engine is off.
+ */
+function showRunFailure(err: unknown, startedByHand: boolean): void {
+  const stays = startedByHand && err instanceof EngineUnavailableError;
+  new Notice(runFailureNotice(err), ...(stays ? [0] : []));
+}
+
+const EXAMPLE_NOTE_NAME = "VaultOre example.md";
+
+const EXAMPLE_NOTE = `---
+ore: true
+name: VaultOre example
+---
+
+This note is a workflow: the two blocks below are its cells. To run it, open the command palette and choose **VaultOre: Run all cells**. The result of each cell appears under it.
+
+You need a container engine, installed and running: Docker, Podman, Colima (macOS) or Apple container (macOS 26+). The first run downloads an image of about 80 MB. You need no API key, and these cells cannot use the network or change your notes.
+
+The first cell returns a text:
+
+\`\`\`ore:ts id=hello
+const message = "Hello from VaultOre!";
+message;
+\`\`\`
+
+The second one waits for the first and uses its result:
+
+\`\`\`ore:ts id=shout depends=[hello]
+cell("hello").toUpperCase();
+\`\`\`
+
+Change a text and run the note again. What else a cell can do: https://github.com/cronai-labs/vaultore/blob/main/docs/plugin.md
+`;
 
 type NumericSetting = "aiTemperature" | "aiMaxTokens" | "aiTimeoutSeconds" | "scheduleHistoryDays" | "lateAfterMinutes";
 
@@ -1719,6 +1778,22 @@ class VaultOreSettingsTab extends PluginSettingTab {
   // search. It calls this on every display and once when the tab is added.
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
+      {
+        type: "group",
+        heading: "Getting started",
+        items: [
+          {
+            name: "Example note",
+            desc: "A small workflow to run first. It needs a container engine and no API key.",
+            render: (setting: Setting) => {
+              setting.addButton((button) => {
+                button.setButtonText("Create and open");
+                button.onClick(() => this.plugin.createExampleNote());
+              });
+            },
+          },
+        ],
+      },
       {
         type: "group",
         heading: "AI",

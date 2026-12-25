@@ -243,13 +243,15 @@ Cells run as the host's `uid:gid` (`containerUser()`), never as root:
 At the timeout VaultOre kills the engine's CLI process, then the container by the name it gave
 it (`<engine> kill <name>`), and `--rm` removes it. The cell's output gets the status `timeout`
 and the error `<type> cell timed out after <n>s`, and the run counts as failed
-([#113](https://github.com/cronai-labs/vaultore/issues/113)).
+([#113](https://github.com/cronai-labs/vaultore/issues/113)). The time includes the engine's
+download of a missing image; when Docker or Podman reported one, the error says so and names the
+command that downloads it.
 
 ### 4.4 No Unsafe Fallback
 
 Every run checks the engine before any cell runs. When it is not available, the run fails with
 `Container runtime "<engine>" is not available: …`, says whether the note or the settings
-chose that engine, and lists the engines that were detected. There is no option to run cell
+chose that engine, lists the engines that were detected, and says what to do next. There is no option to run cell
 code on the host.
 
 ---

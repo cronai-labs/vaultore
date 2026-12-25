@@ -36,6 +36,7 @@ vi.mock("@vaultore/core", async () => {
     DEFAULT_MODELS: actual.DEFAULT_MODELS,
     DEFAULT_PROVIDER: actual.DEFAULT_PROVIDER,
     RunLockHeldError: actual.RunLockHeldError,
+    EngineUnavailableError: actual.EngineUnavailableError,
     acquireRunLock: (options: import("@vaultore/core").RunLockOptions) =>
       actual.acquireRunLock({ ...options, directory: runLocks.directory }),
     describeHolder: actual.describeHolder,
@@ -109,7 +110,7 @@ vi.mock("@vaultore/core", async () => {
 const { default: VaultOrePlugin } = await import("./main");
 // Typed as the mock, which records notices and event handlers for assertions.
 const { FileSystemAdapter, Notice, TFile, requestUrl } = (await import("obsidian")) as unknown as typeof import("./__mocks__/obsidian");
-const { DEFAULT_MODELS, DEFAULT_PROVIDER, RunLockHeldError, WorkflowScheduler } = await import("@vaultore/core");
+const { DEFAULT_MODELS, DEFAULT_PROVIDER, EngineUnavailableError, RunLockHeldError, WorkflowParser, WorkflowScheduler } = await import("@vaultore/core");
 type RecordedSetting = import("./__mocks__/obsidian").Setting;
 
 describe("VaultOrePlugin", () => {
@@ -150,8 +151,8 @@ describe("VaultOrePlugin", () => {
   }
 
   describe("onload", () => {
-    it("registers four commands", () => {
-      expect(plugin.addCommand).toHaveBeenCalledTimes(4);
+    it("registers five commands", () => {
+      expect(plugin.addCommand).toHaveBeenCalledTimes(5);
 
       const calls = (plugin.addCommand as ReturnType<typeof vi.fn>).mock.calls;
       const ids = calls.map((c: any[]) => c[0].id);
@@ -159,6 +160,7 @@ describe("VaultOrePlugin", () => {
       expect(ids).toContain("run-cell");
       expect(ids).toContain("run-cell-only");
       expect(ids).toContain("forget-permission-answers");
+      expect(ids).toContain("create-example-note");
     });
 
     it("registers a settings tab", () => {
@@ -253,6 +255,7 @@ describe("VaultOrePlugin", () => {
     it("puts each setting under its heading and lets search find it", () => {
       const settings = renderSettings();
       expect(settings.filter((s) => s.heading).map((s) => s.name)).toEqual([
+        "Getting started",
         "AI",
         "Execution",
         "API keys",
@@ -655,6 +658,45 @@ describe("VaultOrePlugin", () => {
       expect(Notice.shown.some((message) => message.startsWith("VaultOre error"))).toBe(false);
     });
 
+    // The first run without an engine used to end in a notice that closed by itself.
+    describe("a run without a container engine", () => {
+      const file = () => Object.assign(new TFile(), { path: "notes/daily.md", basename: "daily" });
+      const failWith = (err: Error) => {
+        plugin.app.vault.read = vi.fn().mockResolvedValue("---\nore: true\nname: daily\n---\n\n```ore:shell id=a\ntrue\n```\n") as never;
+        (plugin as any).executor.runWorkflow.mockRejectedValueOnce(err);
+        Notice.shown.length = 0;
+        Notice.sticky.length = 0;
+      };
+      const errors = () => Notice.sticky.filter((message) => message.startsWith("VaultOre error"));
+
+      it("keeps the notice until it is dismissed when you started the run", async () => {
+        failWith(new EngineUnavailableError("no engine"));
+        await (plugin as any).runWorkflow(file());
+        expect(errors()).toEqual(["VaultOre error: no engine"]);
+      });
+
+      it("does so for a single cell too", async () => {
+        failWith(new EngineUnavailableError("no engine"));
+        await (plugin as any).runCellAtLine(file(), 7);
+        expect(errors()).toEqual(["VaultOre error: no engine"]);
+      });
+
+      // One that stayed would pile up with every slot while the engine is off.
+      it("lets the notice of a scheduled run close", async () => {
+        failWith(new EngineUnavailableError("no engine"));
+        await (plugin as any).runWorkflow(file(), { schedule: "* * * * *", slot: new Date() });
+        expect(Notice.shown).toContain("VaultOre error: no engine");
+        expect(errors()).toEqual([]);
+      });
+
+      it("lets any other error close", async () => {
+        failWith(new Error("something else"));
+        await (plugin as any).runWorkflow(file());
+        expect(Notice.shown).toContain("VaultOre error: something else");
+        expect(errors()).toEqual([]);
+      });
+    });
+
     // The notice says how the run went, not "completed" whatever its cells came to (#290).
     describe("the notice at the end of a run", () => {
       const output = (cellId: string, status: "success" | "error") => ({
@@ -1010,6 +1052,70 @@ describe("VaultOrePlugin", () => {
 
       plugin.app.workspace.getActiveFile = () => workflow;
       expect(cmd.checkCallback(true)).toBe(true);
+    });
+
+    // After an install no note is a workflow yet, so this is the one command to find.
+    describe("the example note", () => {
+      const openFile = vi.fn();
+      const create = vi.fn(async (path: string, _content: string) => note(path));
+
+      beforeEach(() => {
+        openFile.mockClear();
+        create.mockClear();
+        plugin.app.vault.create = create as never;
+        plugin.app.vault.getAbstractFileByPath = () => null;
+        plugin.app.workspace.getLeaf = () => ({ openFile }) as never;
+      });
+
+      it("is offered on any note, and with none open", () => {
+        const cmd = command("create-example-note");
+        expect(cmd.checkCallback).toBeUndefined();
+        expect(cmd.editorCheckCallback).toBeUndefined();
+        expect(cmd.callback).toBeTypeOf("function");
+      });
+
+      it("is created where new notes go, and opened", async () => {
+        plugin.app.fileManager.getNewFileParent = () => ({ path: "Inbox" }) as never;
+        await plugin.createExampleNote();
+        expect(create).toHaveBeenCalledWith("Inbox/VaultOre example.md", expect.any(String));
+        expect(openFile).toHaveBeenCalledWith(expect.objectContaining({ path: "Inbox/VaultOre example.md" }));
+      });
+
+      it("is created beside the open note when new notes go there", async () => {
+        plugin.app.workspace.getActiveFile = () => note("Projects/plan.md");
+        plugin.app.fileManager.getNewFileParent = ((source: string) => ({ path: source.split("/").slice(0, -1).join("/") })) as never;
+        await plugin.createExampleNote();
+        expect(create).toHaveBeenCalledWith("Projects/VaultOre example.md", expect.any(String));
+      });
+
+      it("opens the one that exists and leaves its text alone", async () => {
+        const existing = note("VaultOre example.md");
+        plugin.app.vault.getAbstractFileByPath = (path: string) => (path === existing.path ? existing : null) as never;
+        await plugin.createExampleNote();
+        expect(create).not.toHaveBeenCalled();
+        expect(openFile).toHaveBeenCalledWith(existing);
+      });
+
+      it("says so when it cannot be created", async () => {
+        create.mockRejectedValueOnce(new Error("disk full"));
+        Notice.shown.length = 0;
+        await plugin.createExampleNote();
+        expect(Notice.shown).toEqual(["VaultOre: could not create the example note. disk full"]);
+      });
+
+      it("has a button in the settings", async () => {
+        const row = renderSettings().find((setting) => setting.name === "Example note");
+        await at(row!.buttons).clickHandler!();
+        expect(create).toHaveBeenCalledTimes(1);
+      });
+
+      it("is a workflow that needs neither a key nor a permission", async () => {
+        await plugin.createExampleNote();
+        const workflow = new WorkflowParser().parse(at(create.mock.calls)[1], "VaultOre example.md");
+        expect(workflow.cells.map((cell) => cell.attributes.type)).toEqual(["ts", "ts"]);
+        expect(workflow.frontmatter.permissions).toBeUndefined();
+        expect(workflow.frontmatter.schedule).toBeUndefined();
+      });
     });
 
     it("does not run anything when checking", () => {
