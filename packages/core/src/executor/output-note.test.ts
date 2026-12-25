@@ -154,3 +154,50 @@ describe("renderArtifactIndex", () => {
 		expect(body).toContain("- [\\[x\\].md](./%5Bx%5D.md)");
 	});
 });
+
+// Templater can run the commands it finds in a new note, code blocks and front
+// matter included, and all of this text comes from a cell.
+describe("text Templater would run (#411)", () => {
+	const COMMAND = "<% 40 + 2 %>";
+
+	it("breaks the marker in the output and says so", () => {
+		const note = renderOutputMarkdown("a", meta(), `x ${COMMAND} <<%* y %>`, "out/a.json");
+
+		expect(note).not.toContain("<%");
+		expect(note).toContain("x < % 40 + 2 %> << %* y %>");
+		expect(note).toMatch(/\n```\n\nA space was added [^\n]*JSON[^\n]*\n$/);
+	});
+
+	it("breaks it in a structured output and in the front matter", () => {
+		const note = renderOutputMarkdown(
+			"a",
+			meta({ artifacts: { artifactDir: `d/${COMMAND}`, files: [`d/${COMMAND}.txt`] } }),
+			{ value: COMMAND },
+			`out/${COMMAND}.json`
+		);
+
+		expect(note).not.toContain("<%");
+		expect(split(note).frontmatter.files).toEqual(["d/< % 40 + 2 %>.txt"]);
+	});
+
+	it("breaks it in the list of a cell's files", () => {
+		const note = renderArtifactIndex({
+			cellId: "a",
+			runId: "run-1",
+			workflowPath: `Notes/${COMMAND}.md`,
+			timestamp: "2026-10-15T10:00:00.000Z",
+			artifactDir: `d/${COMMAND}`,
+			files: [`d/${COMMAND}/${COMMAND}.txt`],
+		});
+
+		expect(note).not.toContain("<%");
+		expect(note).toMatch(/\n\nA space was added /);
+	});
+
+	it("leaves a note without the marker as it is", () => {
+		const note = renderOutputMarkdown("a", meta(), "a < % b, 5% <b>", "out/a.json");
+
+		expect(note).toContain("\na < % b, 5% <b>\n```\n");
+		expect(note).not.toContain("A space was added");
+	});
+});

@@ -126,7 +126,7 @@ Requests go to `https://api.openai.com/v1/chat/completions` or `https://api.anth
   ---
   ```
 
-  `VERSION` is the version of the VaultOre that wrote the note, `RUN_ID` the run's id. The body is the value in a fenced block (`text` for a string, `json` otherwise), fenced longer than any backtick run inside it.
+  `VERSION` is the version of the VaultOre that wrote the note, `RUN_ID` the run's id. The body is the value in a fenced block (`text` for a string, `json` otherwise), fenced longer than any backtick run inside it. A `<%` anywhere in the note is written as `< %`, and the note says so, so that the Templater plugin does not run it ([permissions-spec](permissions-spec.md) §8.1); the JSON file keeps the exact value. The same goes for an artifact index.
 
 ### Artifacts (VaultOre extension)
 

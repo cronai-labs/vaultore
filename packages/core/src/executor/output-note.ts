@@ -57,7 +57,7 @@ export function renderArtifactIndex(input: ArtifactIndexInput): string {
     lines.push("- (No files listed)");
   }
 
-  return `${frontmatter}\n${lines.join("\n")}`;
+  return breakTemplaterMarker(`${frontmatter}\n${lines.join("\n")}`);
 }
 
 export function renderOutputMarkdown(
@@ -87,7 +87,23 @@ export function renderOutputMarkdown(
   const lang = typeof value === "string" ? "text" : "json";
   const fence = fenceFor(payload);
 
-  return `${frontmatter}\n${fence}${lang}\n${payload}\n${fence}\n`;
+  return breakTemplaterMarker(`${frontmatter}\n${fence}${lang}\n${payload}\n${fence}\n`);
+}
+
+/**
+ * With its setting "Trigger Templater on new file creation" on, the Templater
+ * plugin runs every command it finds in a new note, in code blocks and front
+ * matter too, and outside the container. All text from a cell reaches these
+ * notes, whatever the cell's permissions, so the marker is broken in the whole
+ * note, visibly: an invisible character would be copied along (#411).
+ */
+function breakTemplaterMarker(note: string): string {
+  if (!note.includes("<%")) return note;
+  return (
+    `${note.replaceAll("<%", "< %").replace(/\n?$/, "\n\n")}` +
+    'A space was added after each "<" that stood before "%", so that Templater does not run ' +
+    "this text. The cell's JSON file has it unchanged.\n"
+  );
 }
 
 /**
