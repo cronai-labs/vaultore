@@ -6,7 +6,7 @@
 ## Motivation
 
 Needing a container engine is VaultOre's biggest setup barrier: a user without
-Docker, Podman, Colima or Apple `container` cannot run any cell. A tiered
+Docker, Podman, Colima or Apple `container` can run AI cells only. A tiered
 sandbox strategy keeps the strong isolation of containers where available
 while adding a zero-install execution tier so `ore:ts` workflows can run on
 any machine Obsidian runs on.

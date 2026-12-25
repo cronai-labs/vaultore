@@ -7,7 +7,7 @@ The command-line runner of [VaultOre](https://github.com/cronai-labs/vaultore): 
 ## Requirements
 
 - Node.js 20 or later.
-- A container engine, installed and running: [Docker](https://www.docker.com), [Podman](https://podman.io), [Colima](https://github.com/abiosoft/colima) (macOS) or [Apple `container`](https://github.com/apple/container) (macOS 26+, Apple silicon). Every run needs it. With Colima, use virtiofs file sharing (`colima start --vm-type vz --mount-type virtiofs`): with sshfs, a cell can read a stale copy of a note written a moment earlier.
+- A container engine, installed and running: [Docker](https://www.docker.com), [Podman](https://podman.io), [Colima](https://github.com/abiosoft/colima) (macOS) or [Apple `container`](https://github.com/apple/container) (macOS 26+, Apple silicon). Every TypeScript and shell cell runs in it; a workflow with only AI cells needs none. With Colima, use virtiofs file sharing (`colima start --vm-type vz --mount-type virtiofs`): with sshfs, a cell can read a stale copy of a note written a moment earlier.
 - An OpenAI or Anthropic API key, only for `ore:ai` cells: `VAULTORE_OPENAI_APIKEY` or `VAULTORE_ANTHROPIC_APIKEY` (or `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).
 
 ## Install

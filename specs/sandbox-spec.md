@@ -4,7 +4,7 @@
 > **Status:** describes the code: cells run in OCI containers. Tiers that would run cells
 > without a container engine are a design, not built: [sandbox tiers](../docs/design/sandbox-tiers.md).
 
-Every cell runs in a container. **Cells never get a capability the workflow's permissions
+Every TS and shell cell runs in a container. **Cells never get a capability the workflow's permissions
 did not grant**; when the engine cannot enforce a permission, execution fails closed with a
 clear error.
 
