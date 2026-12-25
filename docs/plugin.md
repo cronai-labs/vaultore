@@ -52,6 +52,19 @@ tell us what you use VaultOre for. The plugin sends nothing itself.
 A number field left blank takes its default; a value out of range is refused, and the field
 says what it takes.
 
+## With the Templater plugin
+
+Templater's setting **Trigger Templater on new file creation** (off by default) runs the commands it
+finds in every new note, in code blocks too. A cell's output can hold text from elsewhere, such as a
+web page or a model's answer:
+
+- **Output notes** (in `_vaultore/runs/`, and a cell's list of files): VaultOre writes `<%`, which
+  starts a Templater command, as `< %`, so Templater finds none there. The cell's JSON file keeps the
+  exact text. Output notes of VaultOre 0.5.4 and earlier stay as they were written; Templater acts on
+  a note when it is created, which includes one that arrives through sync.
+- **Notes your cells write** (with `vaultWrite: allow`) are not changed. If the setting is on, add the
+  folders your workflows write to under Templater's **Excluded folders**.
+
 ## When a run fails
 
 **`Container runtime "docker" is not available: …`**

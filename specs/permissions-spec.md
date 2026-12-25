@@ -457,6 +457,7 @@ workflow is granted `network`.
 | Threat | Mitigation |
 |--------|------------|
 | Code execution on the host | TS and shell cells run only in containers (§4), and an AI cell runs no code (§7.2); what tools on the host act on (`.git`, `.claude`, `.vscode`, `.envrc` at the vault's top level) is read-only to them (§4.1) |
+| Templater running text from an output | With its setting "Trigger Templater on new file creation" on, Templater runs commands in any new note, code blocks included. Output notes and artifact indexes are written with its marker `<%` broken |
 | Data leaving the machine | `network: deny` by default; AI cells need `network` |
 | Vault corruption | `vaultWrite: deny` by default; read-only or no mount |
 | Rewriting the plugin or its settings | `.obsidian/` read-only to every cell in every spelling, and hidden in its own (§4.1) |
@@ -482,6 +483,7 @@ workflow is granted `network`.
 | Container escape, kernel side channels | Containers share a kernel or VM; VaultOre relies on the engine |
 | Prompt injection, malicious AI responses | An AI cell runs no code and calls no tools: one request, text back, written into a fenced block. A later cell that acts on that text does so with its own note's permissions |
 | A cell changing files the host acts on, beyond §4.1's list | A cell with `vaultWrite` can change any other file in the vault's folders, including a git repository in a subfolder and files other tools read |
+| Another plugin acting on a note a cell writes | A note written with `vaultWrite` holds what the cell gave it. With the Templater setting of §8.1 on, commands in such a new note run in Obsidian, outside the container. Templater's "Excluded folders" keeps it out of a folder |
 | Reading `.obsidian/` or VaultOre's folder under another spelling | On macOS and Windows, whose file systems ignore letter case; other plugins' settings in `.obsidian/` can hold tokens (§4.1) |
 | Approving without reading | A prompt cannot judge the code it grants |
 
