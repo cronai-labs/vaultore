@@ -1,7 +1,8 @@
 # The command-line runner
 
 The command-line runner, `@cronai/vaultore`, runs the same workflows without Obsidian, on any
-folder of Markdown. It needs Node.js 20 or later and, like the plugin, a container engine:
+folder of Markdown. It needs Node.js 20 or later and, like the plugin, a container engine for
+TypeScript and shell cells:
 
 ```bash
 npm install -g @cronai/vaultore

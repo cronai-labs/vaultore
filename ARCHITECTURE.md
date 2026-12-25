@@ -6,7 +6,7 @@ A map of the repository, for finding your way. How a run moves through the code 
 
 1. **Core first.** All engine logic lives in `@vaultore/core`. The Obsidian plugin and the CLI are adapters: each implements `PlatformAdapter` and calls the same executor. Core calls no global `fetch` or timer; it uses the adapter's.
 2. **Local first.** Everything runs on the user's machine; the only remote services are the AI providers a workflow calls.
-3. **Fail closed.** No container engine means no run; a permission nobody granted is denied.
+3. **Fail closed.** No container engine means no run with a TS or shell cell; a permission nobody granted is denied.
 4. **Fixtures as acceptance tests.** The notes in `fixtures/canonical/` are real workflows and test inputs at the same time.
 
 ## Packages

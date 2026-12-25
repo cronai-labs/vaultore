@@ -21,7 +21,7 @@ sync, means trusting what it declares.
    a mount), not only what helper functions allow.
 3. **Per workflow, per content:** a decision belongs to one note and to the content it was given
    for (§5.3).
-4. **No host fallback:** without a container engine, nothing runs (§4.4).
+4. **No host fallback:** without a container engine, no TS or shell cell runs (§4.4).
 
 ---
 
@@ -249,10 +249,15 @@ command that downloads it.
 
 ### 4.4 No Unsafe Fallback
 
-Every run checks the engine before any cell runs. When it is not available, the run fails with
+A run that includes a TS or shell cell checks the engine before any cell runs. When it is not available, the run fails with
 `Container runtime "<engine>" is not available: …`, says whether the note or the settings
 chose that engine, lists the engines that were detected, and says what to do next. There is no option to run cell
 code on the host.
+
+A run with only AI cells needs no engine, because an AI cell starts no container (§7.2): it is one
+request that offers the model no tools, and the answer is stored as text. This covers plain requests
+only. A provider that can run tools on the computer (an agent CLI,
+[#102](https://github.com/cronai-labs/vaultore/issues/102)) needs a permission of its own.
 
 ---
 
@@ -440,7 +445,7 @@ not written into outputs.
 
 An AI cell sends one request: the model id, the prompt (the cell's text with `{{cellId}}`
 outputs and `{{note:path}}` contents inserted), and the temperature and token limit when set.
-No system prompt. It goes to `api.openai.com` or `api.anthropic.com` only, and only when the
+No system prompt, and no tools for the model to call. It goes to `api.openai.com` or `api.anthropic.com` only, and only when the
 workflow is granted `network`.
 
 ---
@@ -451,7 +456,7 @@ workflow is granted `network`.
 
 | Threat | Mitigation |
 |--------|------------|
-| Code execution on the host | Cells run only in containers (§4); what tools on the host act on (`.git`, `.claude`, `.vscode`, `.envrc` at the vault's top level) is read-only to them (§4.1) |
+| Code execution on the host | TS and shell cells run only in containers (§4), and an AI cell runs no code (§7.2); what tools on the host act on (`.git`, `.claude`, `.vscode`, `.envrc` at the vault's top level) is read-only to them (§4.1) |
 | Data leaving the machine | `network: deny` by default; AI cells need `network` |
 | Vault corruption | `vaultWrite: deny` by default; read-only or no mount |
 | Rewriting the plugin or its settings | `.obsidian/` read-only to every cell in every spelling, and hidden in its own (§4.1) |
@@ -540,7 +545,7 @@ For each permission at "ask":
 Store the answers given, with the content hash, under the file's lock (a deny winning)
   │
   ▼
-Check the engine (fail the run if unavailable)
+Check the engine if a TS or shell cell will run (fail the run if unavailable)
   │
   ▼
 Run cells: network on or off, vault mounted per §3.3, AI cells refused without network

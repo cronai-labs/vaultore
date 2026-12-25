@@ -4,7 +4,7 @@ Thanks for your interest in contributing! This guide covers project setup, conve
 
 ## Development Setup
 
-**Prerequisites:** Node.js 20+ and [Bun](https://bun.sh) 1.3+. The unit and canonical tests run without a container runtime; you need Docker (or Podman/Colima) to *execute* a workflow and for the container integration tests.
+**Prerequisites:** Node.js 20+ and [Bun](https://bun.sh) 1.3+. The unit and canonical tests run without a container runtime; you need Docker (or Podman/Colima) to run TS and shell cells and for the container integration tests.
 
 ```bash
 git clone https://github.com/cronai-labs/vaultore.git

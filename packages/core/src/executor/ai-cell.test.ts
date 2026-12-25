@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WorkflowExecutor } from "./index";
+import { EngineUnavailableError, WorkflowExecutor } from "./index";
 import { DEFAULT_MODELS } from "../providers";
+import { detectRuntimes, execContainer } from "../runtime";
 import { nodeTimers } from "../testing/timers";
 import type { PlatformAdapter } from "../types";
 import { memoryRunLocks } from "../testing/run-locks";
@@ -155,5 +156,72 @@ describe("ore:ai model and provider", () => {
 		});
 
 		expect(sentModels).toEqual(["o3-mini"]);
+	});
+});
+
+describe("the engine check covers the cells that will run (#410)", () => {
+	const AI = "```ore:ai id=summary\nSay hi.\n```";
+	const TS = "```ore:ts id=code\n1;\n```";
+
+	beforeEach(() => {
+		vi.mocked(execContainer).mockReset();
+		vi.mocked(detectRuntimes).mockReset();
+		vi.mocked(detectRuntimes).mockResolvedValue({
+			preferred: null,
+			available: [],
+			errors: new Map([["docker", "docker: command not found"]]),
+		});
+	});
+
+	async function runCells(cells: string, options: { targetCellId?: string; skipDependencies?: boolean } = {}) {
+		const v = vault();
+		const content = note(cells);
+		v.files["wf.md"] = content;
+		const running = new WorkflowExecutor().runWorkflow({
+			platform: v.platform,
+			workflowPath: "wf.md",
+			content,
+			...options,
+		});
+		return { ...v, running };
+	}
+
+	it("runs a note with only AI cells without looking for an engine", async () => {
+		const { running, sent } = await runCells(AI);
+
+		expect((await running).outputs.get("summary")?.meta.status).toBe("success");
+		expect(sent).toHaveLength(1);
+		expect(detectRuntimes).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		["ts", TS],
+		["shell", "```ore:shell id=code\ntrue\n```"],
+	])("sends no prompt when a later %s cell needs the missing engine", async (_type, cell) => {
+		const { running, sent } = await runCells(`${AI}\n\n${cell}`);
+
+		await expect(running).rejects.toBeInstanceOf(EngineUnavailableError);
+		expect(sent).toHaveLength(0);
+		expect(execContainer).not.toHaveBeenCalled();
+	});
+
+	it("looks at the cells of a single-cell run, dependencies included", async () => {
+		const mixed = `${TS}\n\n${AI}`;
+		const alone = await runCells(mixed, { targetCellId: "summary" });
+		expect((await alone.running).outputs.get("summary")?.meta.status).toBe("success");
+		expect(detectRuntimes).not.toHaveBeenCalled();
+
+		const dependent = await runCells(`${TS}\n\n\`\`\`ore:ai id=summary depends=[code]\nSay hi.\n\`\`\``, {
+			targetCellId: "summary",
+		});
+		await expect(dependent.running).rejects.toBeInstanceOf(EngineUnavailableError);
+		expect(dependent.sent).toHaveLength(0);
+	});
+
+	it("needs no engine to report a cell type VaultOre does not run", async () => {
+		const { running } = await runCells("```ore:py id=code\nprint(1)\n```");
+
+		expect((await running).outputs.get("code")?.meta.error).toContain("ore:py");
+		expect(detectRuntimes).not.toHaveBeenCalled();
 	});
 });

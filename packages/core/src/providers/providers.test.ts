@@ -170,6 +170,29 @@ describe("requests through the platform adapter", () => {
 		expect(JSON.parse(req.body as string)).toMatchObject({ model: "claude-haiku-5-5" });
 	});
 
+	// An AI cell runs without a container because its request offers the model
+	// no tools (#410). A key added here needs that decision made again.
+	it("sends nothing beyond the model, the prompt and the limits", async () => {
+		const { platform, sent } = requestingAdapter(async (req) => ({
+			status: 200,
+			text: req.url.includes("anthropic")
+				? JSON.stringify({ content: [{ text: "ok" }] })
+				: JSON.stringify({ choices: [{ message: { content: "ok" } }] }),
+		}));
+		const limits = { prompt: "hi", temperature: 0.5, maxTokens: 10 };
+
+		await createOpenAIProvider(platform).complete({ model: "gpt-4o", ...limits });
+		await createOpenAIProvider(platform).complete({ model: "gpt-5-mini", ...limits });
+		await createAnthropicProvider(platform).complete({ model: "claude-haiku-5-5", ...limits });
+
+		const messages = [{ role: "user", content: "hi" }];
+		expect(sent.map((req) => JSON.parse(req.body as string))).toEqual([
+			{ model: "gpt-4o", messages, temperature: 0.5, max_tokens: 10 },
+			{ model: "gpt-5-mini", messages, max_completion_tokens: 10 },
+			{ model: "claude-haiku-5-5", messages, temperature: 0.5, max_tokens: 10 },
+		]);
+	});
+
 	it("keeps the status and body of an HTTP error the adapter returns", async () => {
 		const { platform } = requestingAdapter(async () => ({
 			status: 401,

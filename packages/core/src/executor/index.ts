@@ -6,6 +6,7 @@
 
 import {
   Cell,
+  CellType,
   CellOutput,
   ContainerExecOptions,
   ContainerMount,
@@ -320,8 +321,6 @@ export class WorkflowExecutor {
         engine: engineChoice.engine,
       };
 
-      await ensureRuntimeAvailable(engineChoice, platform.timers);
-
       const orderedCells = orderCells(workflow.cells);
       const cellsToRun = options.targetCellId !== undefined
         ? filterCellsForTarget(
@@ -330,6 +329,13 @@ export class WorkflowExecutor {
             !options.skipDependencies
           )
         : orderedCells;
+
+      // Before any cell runs, so a missing engine stops the run before an AI
+      // cell ahead of the code cell has sent its prompt.
+      if (cellsToRun.some((cell) => RUNS_IN_CONTAINER[cell.attributes.type])) {
+        await ensureRuntimeAvailable(engineChoice, platform.timers);
+      }
+
       await hydrateOutputsFromStubs(
         this.parser,
         platform,
@@ -504,6 +510,21 @@ export class WorkflowExecutor {
     }
   }
 }
+
+/**
+ * Whether a cell of each type starts a container, so a run with one needs the
+ * engine. An AI cell does not: it is one request that offers the model no
+ * tools, and its answer is stored as text. A type that runs anything on the
+ * host needs a permission of its own, not a `false` here (#410).
+ */
+const RUNS_IN_CONTAINER: Record<CellType, boolean> = {
+  ts: true,
+  shell: true,
+  ai: false,
+  // Not run at all: each fails with `unsupportedCellMessage`.
+  py: false,
+  go: false,
+};
 
 /** The cell types this executor runs, in the order a message names them. */
 export const RUNNABLE_CELL_TYPES = ["ts", "shell", "ai"] as const;

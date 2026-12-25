@@ -45,7 +45,7 @@ This example needs a container engine and no API key.
 | | |
 |---|---|
 | **Obsidian 1.13.0 or later, desktop only** | VaultOre starts programs and reads the vault from disk; it does not load on mobile. Its settings use the settings API that 1.13.0 introduced, so Obsidian's settings search finds them. VaultOre 0.1.3 is the last release for Obsidian 1.11.4 to 1.12 |
-| **A container engine, installed and running** | [Docker](https://www.docker.com), [Podman](https://podman.io), [Colima](https://github.com/abiosoft/colima) (macOS), or [Apple `container`](https://github.com/apple/container) (macOS 26+, Apple silicon). Every run needs it, even a workflow with only AI cells |
+| **A container engine, installed and running** | [Docker](https://www.docker.com), [Podman](https://podman.io), [Colima](https://github.com/abiosoft/colima) (macOS), or [Apple `container`](https://github.com/apple/container) (macOS 26+, Apple silicon). Every TypeScript and shell cell runs in it; a workflow with only AI cells needs none |
 | **An OpenAI or Anthropic API key** *(optional)* | Only for `ore:ai` cells |
 
 Colima users: see [Known limitations](#known-limitations) for the file-sharing mode to use.
@@ -189,7 +189,8 @@ are used for the provider request only, not passed to containers.
 ## Command-Line Interface
 
 The command-line runner, `@cronai/vaultore`, runs the same workflows without Obsidian, on any
-folder of Markdown. It needs Node.js 20 or later and, like the plugin, a container engine:
+folder of Markdown. It needs Node.js 20 or later and, like the plugin, a container engine for
+TypeScript and shell cells:
 
 ```bash
 npm install -g @cronai/vaultore
