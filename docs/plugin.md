@@ -46,6 +46,9 @@ top of it.
 | Late after | 2 minutes | How late a scheduled run may start and still run, 2 to 60 minutes; later, it is listed under "Missed runs". One value for your account on this computer, shared with `vaultore agent`, not stored in the vault |
 | Run scheduled workflows | off | See [Scheduling](scheduling.md) |
 
+The settings start with two buttons: one creates the example note, one opens your mail app to
+tell us what you use VaultOre for. The plugin sends nothing itself.
+
 A number field left blank takes its default; a value out of range is refused, and the field
 says what it takes.
 

@@ -175,7 +175,8 @@ tagged commit is on `main` and its `code` check has passed, re-verifies the tag
 against both manifests and `versions.json`, builds, tests, typechecks and lints, then
 creates a draft release with `main.js`, `manifest.json` and `styles.css`, attests their
 build provenance, checks the uploaded files against the build and publishes it. The
-release notes are the version's `CHANGELOG.md` section.
+release notes are the version's `CHANGELOG.md` section and a closing line that asks for feedback
+(`scripts/release-notes.mjs`).
 
 Then its `npm` job publishes the CLI, `@cronai/vaultore`, from the tarball the build packed,
 with a provenance statement, installs it back from the registry and runs it (#349). It does so

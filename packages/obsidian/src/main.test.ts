@@ -1118,6 +1118,19 @@ describe("VaultOrePlugin", () => {
       });
     });
 
+    it("offers to write us an email from the settings, and only opens the mail app", () => {
+      const open = vi.fn();
+      vi.stubGlobal("window", { ...globalThis.window, open });
+      try {
+        const row = renderSettings().find((setting) => setting.name === "What do you use VaultOre for?");
+        expect(open).not.toHaveBeenCalled();
+        at(row!.buttons).clickHandler!();
+        expect(open.mock.calls).toEqual([["mailto:support@cronai.de?subject=VaultOre%20feedback"]]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("does not run anything when checking", () => {
       const run = vi.spyOn(plugin as any, "runWorkflow");
       plugin.app.workspace.getActiveFile = () => workflow;

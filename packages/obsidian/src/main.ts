@@ -1792,6 +1792,19 @@ class VaultOreSettingsTab extends PluginSettingTab {
               });
             },
           },
+          {
+            name: "What do you use VaultOre for?",
+            desc: "Tell us by email: one line is enough.",
+            render: (setting: Setting) => {
+              setting.addButton((button) => {
+                button.setButtonText("Write an email");
+                // Opens the mail app; the plugin itself sends nothing.
+                button.onClick(() => {
+                  window.open("mailto:support@cronai.de?subject=VaultOre%20feedback");
+                });
+              });
+            },
+          },
         ],
       },
       {
